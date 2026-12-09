@@ -7,6 +7,13 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  CANCELLED
+}
+
 model Organization {
   id           String   @id @default(cuid())
   name         String
@@ -18,5 +25,43 @@ model Organization {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  events Event[]
+
   @@map("organizations")
+}
+
+model Event {
+  id             String      @id @default(cuid())
+  organizationId String
+  name           String
+  slug           String      @unique
+  status         EventStatus @default(DRAFT)
+  startTime      DateTime
+  endTime        DateTime
+  venue          String?
+  isOnline       Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  registrations Registration[]
+
+  @@index([organizationId, endTime])
+  @@index([organizationId, status])
+  @@map("events")
+}
+
+model Registration {
+  id                 String   @id @default(cuid())
+  registrationCode   String   @unique
+  eventId            String
+  participantName    String
+  participantEmail   String
+  ticketCategoryName String?
+  createdAt          DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, createdAt])
+  @@map("registrations")
 }

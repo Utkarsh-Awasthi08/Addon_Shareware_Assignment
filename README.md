@@ -9,7 +9,11 @@ Full-stack multi-tenant event management and free registration platform built wi
   - Login, logout, and `/api/auth/me` endpoints using HTTP-only HS256 JWT cookies (`jose`)
   - Two-layer server-side route protection (`src/proxy.ts` + `src/lib/auth.ts` Data Access Layer)
   - Responsive `/register`, `/login`, and protected `/dashboard` shell UI using `shadcn/ui`
-- **Modules 2–9** — Upcoming (to be implemented sequentially)
+- **Module 2 — Organization Dashboard** (Completed)
+  - Added foundational `Event` and `Registration` Prisma models linked to `Organization`
+  - Protected `GET /api/dashboard` endpoint and server-side `getOrganizationDashboardData()` DAL helper enforcing strict `organizationId` isolation
+  - Responsive `/dashboard` with KPI cards, Upcoming/Past event tabs, Recent Registrations table, empty states, skeleton loading, and `/dashboard/events/new` placeholder route
+- **Modules 3–9** — Upcoming (to be implemented sequentially)
 
 ---
 

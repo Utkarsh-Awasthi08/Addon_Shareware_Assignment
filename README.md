@@ -1,0 +1,58 @@
+# EventCraft — Event Management & Registration Platform
+
+Full-stack multi-tenant event management and free registration platform built with **Next.js (App Router)**, **PostgreSQL + Prisma**, **Tailwind CSS + shadcn/ui**, and **Zod**.
+
+## Current Implementation Status
+
+- **Module 1 — Organization Registration & Authentication** (Completed)
+  - Organization sign-up with optional logo upload (`/public/uploads/logos`), password hashing (`bcryptjs`), and Zod validation
+  - Login, logout, and `/api/auth/me` endpoints using HTTP-only HS256 JWT cookies (`jose`)
+  - Two-layer server-side route protection (`src/proxy.ts` + `src/lib/auth.ts` Data Access Layer)
+  - Responsive `/register`, `/login`, and protected `/dashboard` shell UI using `shadcn/ui`
+- **Modules 2–9** — Upcoming (to be implemented sequentially)
+
+---
+
+## Tech Stack & Database Rationale
+
+- **Framework:** Next.js 16 (App Router) for unified SSR, Server Components, API Route Handlers, and request Proxy.
+- **Database:** **PostgreSQL** with **Prisma ORM** — chosen for strict relational integrity across Organizations, Events, Ticket Categories, and Registrations (preventing capacity overselling via database transactions while supporting JSON columns for dynamic landing pages and registration forms in later modules).
+- **Validation:** **Zod** shared across client forms and server APIs.
+- **Auth:** `bcryptjs` password hashing + `jose` JWT tokens stored in `httpOnly`, `SameSite=Lax` cookies.
+- **File Storage:** Pluggable `StorageProvider` (`src/lib/storage.ts`) currently saving validated images to `public/uploads`, structured for easy swapping to S3 or Cloudinary.
+
+---
+
+## Local Setup
+
+1. **Install dependencies**
+
+   ```bash
+   npm install
+   ```
+
+2. **Configure environment variables**
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Update `DATABASE_URL` and generate a strong `JWT_SECRET`:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+
+3. **Run database migrations & generate Prisma client**
+
+   ```bash
+   npx prisma migrate dev
+   ```
+
+4. **Start the development server**
+
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000).

@@ -156,8 +156,9 @@ function EventRowList({
   return (
     <div className="divide-y rounded-xl border bg-background">
       {events.map((event) => (
-        <div
+        <Link
           key={event.id}
+          href={`/dashboard/events/${event.id}`}
           className="flex flex-col gap-3 p-4 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="min-w-0 space-y-1.5">
@@ -166,6 +167,9 @@ function EventRowList({
                 {event.name}
               </h3>
               <EventStatusBadge status={event.status} />
+              <Badge variant="outline" className="text-[11px] font-normal">
+                {event.category}
+              </Badge>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -205,7 +209,7 @@ function EventRowList({
               </span>
             </div>
           </div>
-        </div>
+        </Link>
       ))}
     </div>
   );

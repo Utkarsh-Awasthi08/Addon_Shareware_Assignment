@@ -35,11 +35,20 @@ model Event {
   organizationId String
   name           String
   slug           String      @unique
-  status         EventStatus @default(DRAFT)
+  description    String
+  category       String
+  date           DateTime
   startTime      DateTime
   endTime        DateTime
-  venue          String?
   isOnline       Boolean     @default(false)
+  venue          String
+  organizerName  String
+  contactEmail   String
+  contactPhone   String?
+  bannerUrl      String?
+  logoUrl        String?
+  promoVideoUrl  String?
+  status         EventStatus @default(DRAFT)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 

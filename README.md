@@ -13,7 +13,11 @@ Full-stack multi-tenant event management and free registration platform built wi
   - Added foundational `Event` and `Registration` Prisma models linked to `Organization`
   - Protected `GET /api/dashboard` endpoint and server-side `getOrganizationDashboardData()` DAL helper enforcing strict `organizationId` isolation
   - Responsive `/dashboard` with KPI cards, Upcoming/Past event tabs, Recent Registrations table, empty states, skeleton loading, and `/dashboard/events/new` placeholder route
-- **Modules 3–9** — Upcoming (to be implemented sequentially)
+- **Module 3 — Event Creation** (Completed)
+  - Expanded `Event` schema with `description`, `category`, `date`, `startTime`, `endTime`, `isOnline`, `venue`, `organizerName`, `contactEmail`, `contactPhone`, `bannerUrl`, `logoUrl`, and `promoVideoUrl`
+  - Protected `POST /api/events`, `GET /api/events`, and `GET /api/events/[id]` endpoints with Zod validation (`endTime > startTime`), magic-byte validated banner/logo uploads to `public/uploads/events`, collision-safe unique slug generation, and `403`/`404` ownership checks
+  - Responsive 4-section event creation form (`/dashboard/events/new`) with live banner & logo previews and dedicated event workspace page (`/dashboard/events/[id]`)
+- **Modules 4–9** — Upcoming (to be implemented sequentially)
 
 ---
 

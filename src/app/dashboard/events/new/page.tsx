@@ -1,57 +1,39 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, CalendarPlus } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { cn } from "cn";
+import { CreateEventForm } from "@/components/events/create-event-form";
+import { Skeleton } from "@/components/ui/skeleton";
+import { requireAuthenticatedOrg } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Create New Event",
-  description: "Event creation wizard coming in Module 3.",
+  description:
+    "Create a new event with schedule, venue details, contact info, and media uploads.",
 };
 
-export default function CreateEventPlaceholderPage() {
+async function CreateEventPageContent() {
+  const org = await requireAuthenticatedOrg();
+
   return (
-    <div className="mx-auto max-w-2xl">
-      <Card className="border-dashed">
-        <CardHeader className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <CalendarPlus className="size-5" />
-            </div>
-            <Badge variant="secondary">Coming in Module 3</Badge>
-          </div>
-          <CardTitle className="text-xl">Create New Event</CardTitle>
-          <CardDescription>
-            This route is wired into the organization dashboard and ready for
-            the Event Creation module.
-          </CardDescription>
-        </CardHeader>
+    <CreateEventForm
+      defaultOrganizerName={org.name}
+      defaultContactEmail={org.email}
+      defaultContactPhone={org.phone}
+    />
+  );
+}
 
-        <CardContent className="text-sm leading-relaxed text-muted-foreground">
-          In Module 3, this page will host the full event setup form including
-          event details, schedule, online/offline venue settings, banner and
-          logo media uploads.
-        </CardContent>
-
-        <CardFooter>
-          <Link
-            href="/dashboard"
-            className={cn(buttonVariants({ variant: "outline" }), "gap-2")}
-          >
-            <ArrowLeft className="size-4" />
-            Back to Dashboard
-          </Link>
-        </CardFooter>
-      </Card>
-    </div>
+export default function CreateEventPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-6">
+          <Skeleton className="h-16 w-72 rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
+        </div>
+      }
+    >
+      <CreateEventPageContent />
+    </Suspense>
   );
 }

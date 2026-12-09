@@ -10,6 +10,7 @@ export interface DashboardEventItem {
   id: string;
   name: string;
   slug: string;
+  category: string;
   status: EventStatusValue;
   startTime: string;
   endTime: string;

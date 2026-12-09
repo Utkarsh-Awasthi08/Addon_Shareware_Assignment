@@ -17,8 +17,16 @@ export class StorageValidationError extends Error {
   }
 }
 
+export interface SaveFileOptions {
+  maxSizeBytes?: number;
+}
+
 export interface StorageProvider {
-  saveFile(file: File, folder: UploadFolder): Promise<string>;
+  saveFile(
+    file: File,
+    folder: UploadFolder,
+    options?: SaveFileOptions
+  ): Promise<string>;
   deleteFile(publicUrl: string): Promise<void>;
 }
 
@@ -64,7 +72,13 @@ function hasValidImageMagicBytes(
 class LocalStorageProvider implements StorageProvider {
   private readonly baseUploadDir = path.join(process.cwd(), "public", "uploads");
 
-  async saveFile(file: File, folder: UploadFolder): Promise<string> {
+  async saveFile(
+    file: File,
+    folder: UploadFolder,
+    options?: SaveFileOptions
+  ): Promise<string> {
+    const maxSizeBytes = options?.maxSizeBytes ?? MAX_LOGO_SIZE_BYTES;
+
     if (
       !ALLOWED_LOGO_MIME_TYPES.includes(file.type as AllowedLogoMimeType)
     ) {
@@ -77,9 +91,10 @@ class LocalStorageProvider implements StorageProvider {
       throw new StorageValidationError("Uploaded image file is empty.");
     }
 
-    if (file.size > MAX_LOGO_SIZE_BYTES) {
+    if (file.size > maxSizeBytes) {
+      const maxMb = Math.round(maxSizeBytes / (1024 * 1024));
       throw new StorageValidationError(
-        "Image file size must be 2 MB or smaller."
+        `Image file size must be ${maxMb} MB or smaller.`
       );
     }
 

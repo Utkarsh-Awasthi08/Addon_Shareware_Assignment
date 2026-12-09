@@ -6,6 +6,7 @@ const EVENT_LIST_SELECT = {
   id: true,
   name: true,
   slug: true,
+  category: true,
   status: true,
   startTime: true,
   endTime: true,
@@ -22,6 +23,7 @@ function serializeEventItem(event: {
   id: string;
   name: string;
   slug: string;
+  category: string;
   status: "DRAFT" | "PUBLISHED" | "CLOSED" | "CANCELLED";
   startTime: Date;
   endTime: Date;
@@ -33,6 +35,7 @@ function serializeEventItem(event: {
     id: event.id,
     name: event.name,
     slug: event.slug,
+    category: event.category,
     status: event.status,
     startTime: event.startTime.toISOString(),
     endTime: event.endTime.toISOString(),

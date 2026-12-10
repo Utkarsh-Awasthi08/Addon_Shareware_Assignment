@@ -12,6 +12,7 @@ const EVENT_LIST_SELECT = {
   endTime: true,
   venue: true,
   isOnline: true,
+  isTakenDown: true,
   _count: {
     select: {
       registrations: true,
@@ -29,6 +30,7 @@ function serializeEventItem(event: {
   endTime: Date;
   venue: string | null;
   isOnline: boolean;
+  isTakenDown: boolean;
   _count: { registrations: number };
 }): DashboardEventItem {
   return {
@@ -41,6 +43,7 @@ function serializeEventItem(event: {
     endTime: event.endTime.toISOString(),
     venue: event.venue,
     isOnline: event.isOnline,
+    isTakenDown: event.isTakenDown,
     registrationCount: event._count.registrations,
   };
 }
@@ -69,6 +72,7 @@ export async function getOrganizationDashboardData(
       where: {
         organizationId,
         status: "PUBLISHED",
+        isTakenDown: false,
         endTime: { gte: now },
       },
     }),

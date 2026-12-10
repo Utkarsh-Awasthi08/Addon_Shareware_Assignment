@@ -16,6 +16,7 @@ export interface DashboardEventItem {
   endTime: string;
   venue: string | null;
   isOnline: boolean;
+  isTakenDown: boolean;
   registrationCount: number;
 }
 

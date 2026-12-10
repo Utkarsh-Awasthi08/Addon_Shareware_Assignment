@@ -1,8 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { ShieldAlert } from "lucide-react";
 import { PublicEventPageClient } from "@/components/events/PublicEventPageClient";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getPublicEventBySlug,
@@ -36,6 +39,14 @@ export async function generateMetadata({
     };
   }
 
+  if (event.isTakenDown) {
+    return {
+      title: "Event Removed",
+      description: "This event has been removed by the platform administrator.",
+      robots: { index: false, follow: false },
+    };
+  }
+
   const { config } = resolveEventLandingPageConfig(event);
   const title = config.hero.heading || event.name;
   const description = event.description.slice(0, 160);
@@ -64,6 +75,35 @@ async function PublicEventView({
 
   if (!event) {
     notFound();
+  }
+
+  if (event.isTakenDown) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4 py-12">
+        <div className="w-full max-w-lg rounded-2xl border bg-background p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <ShieldAlert className="size-7" />
+          </div>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+            This event has been removed by the platform administrator
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Registrations and public access for this event have been disabled.
+          </p>
+          {event.takedownReason && (
+            <div className="mt-4 rounded-lg border bg-muted/40 p-3 text-left text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground">Reason: </span>
+              {event.takedownReason}
+            </div>
+          )}
+          <div className="mt-6">
+            <Link href="/" className={buttonVariants({ variant: "outline" })}>
+              Return to Home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const eventContext = serializeEventForLandingPage(event);

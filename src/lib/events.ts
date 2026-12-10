@@ -38,6 +38,8 @@ const SHARED_EVENT_FIELDS = {
   registrationStartDate: true,
   registrationEndDate: true,
   status: true,
+  isTakenDown: true,
+  takedownReason: true,
   createdAt: true,
   updatedAt: true,
   ticketCategories: {

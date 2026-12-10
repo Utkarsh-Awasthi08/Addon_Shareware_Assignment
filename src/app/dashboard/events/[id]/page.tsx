@@ -16,10 +16,12 @@ import {
   MapPin,
   Pencil,
   Phone,
+  ShieldAlert,
   Ticket,
   User,
   Video,
 } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { EventAnalyticsSection } from "@/components/events/EventAnalyticsSection";
 import { EventLifecycleActions } from "@/components/events/EventLifecycleActions";
 import { ParticipantsManager } from "@/components/events/ParticipantsManager";
@@ -132,6 +134,14 @@ async function EventWorkspaceContent({
             >
               {statusMeta.label}
             </Badge>
+            {event.isTakenDown && (
+              <Badge
+                variant="outline"
+                className="border-destructive/30 bg-destructive/10 font-semibold text-destructive"
+              >
+                Taken Down by Admin
+              </Badge>
+            )}
             <Badge variant="outline">{event.category}</Badge>
           </div>
 
@@ -162,6 +172,20 @@ async function EventWorkspaceContent({
           registrationsCount={event._count.registrations}
         />
       </div>
+
+      {event.isTakenDown && (
+        <Alert variant="destructive">
+          <ShieldAlert className="size-4" />
+          <AlertTitle>
+            Event Taken Down by Platform Administrator
+          </AlertTitle>
+          <AlertDescription>
+            Public access and new registrations are currently disabled for this
+            event.
+            {event.takedownReason ? ` Reason: ${event.takedownReason}` : ""}
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Per-Event Analytics & Category Breakdown */}
       <EventAnalyticsSection

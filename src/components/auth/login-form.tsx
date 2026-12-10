@@ -22,6 +22,7 @@ type FieldErrors = Partial<Record<"email" | "password", string>>;
 
 interface LoginFormProps {
   redirectTo?: string;
+  reason?: string;
 }
 
 function getSafeRedirectPath(redirectTo?: string): string {
@@ -35,14 +36,18 @@ function getSafeRedirectPath(redirectTo?: string): string {
   return "/dashboard";
 }
 
-export function LoginForm({ redirectTo }: LoginFormProps) {
+export function LoginForm({ redirectTo, reason }: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(() =>
+    reason === "deactivated"
+      ? "Your organization account has been deactivated by the platform admin."
+      : null
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function clearFieldError(field: keyof FieldErrors) {

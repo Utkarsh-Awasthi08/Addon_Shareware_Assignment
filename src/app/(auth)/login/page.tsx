@@ -11,16 +11,16 @@ export const metadata: Metadata = {
 async function LoginFormWithRedirect({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect?: string }>;
+  searchParams: Promise<{ redirect?: string; reason?: string }>;
 }) {
   const params = await searchParams;
-  return <LoginForm redirectTo={params.redirect} />;
+  return <LoginForm redirectTo={params.redirect} reason={params.reason} />;
 }
 
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect?: string }>;
+  searchParams: Promise<{ redirect?: string; reason?: string }>;
 }) {
   return (
     <Suspense

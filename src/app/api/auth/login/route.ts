@@ -39,6 +39,7 @@ export async function POST(request: NextRequest) {
         phone: true,
         logoUrl: true,
         description: true,
+        isActive: true,
         createdAt: true,
         updatedAt: true,
         passwordHash: true,
@@ -57,6 +58,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
+      );
+    }
+
+    if (!org.isActive) {
+      return NextResponse.json(
+        {
+          error:
+            "Your organization account has been deactivated by the platform admin.",
+        },
+        { status: 403 }
       );
     }
 

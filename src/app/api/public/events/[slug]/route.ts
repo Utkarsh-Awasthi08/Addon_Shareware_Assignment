@@ -23,6 +23,17 @@ export async function GET(
       return NextResponse.json({ error: "Event not found." }, { status: 404 });
     }
 
+    if (event.isTakenDown) {
+      return NextResponse.json(
+        {
+          error: "This event has been removed by the platform administrator.",
+          isTakenDown: true,
+          takedownReason: event.takedownReason,
+        },
+        { status: 403 }
+      );
+    }
+
     const eventContext = serializeEventForLandingPage(event);
     const { config: landingPageConfig } = resolveEventLandingPageConfig(event);
     const { fields: formFields } = resolveEventFormFields(event);

@@ -62,7 +62,21 @@ export async function POST(
 
   try {
     const publicEvent = await getPublicEventBySlug(slug);
-    if (!publicEvent || publicEvent.status !== "PUBLISHED") {
+    if (!publicEvent) {
+      return NextResponse.json(
+        { error: "Event not found or not currently open for registration." },
+        { status: 404 }
+      );
+    }
+
+    if (publicEvent.isTakenDown) {
+      return NextResponse.json(
+        { error: "This event has been removed by the platform administrator." },
+        { status: 403 }
+      );
+    }
+
+    if (publicEvent.status !== "PUBLISHED") {
       return NextResponse.json(
         { error: "Event not found or not currently open for registration." },
         { status: 404 }
@@ -100,7 +114,21 @@ export async function POST(
         select: PUBLIC_EVENT_SELECT,
       });
 
-      if (!lockedEvent || lockedEvent.status !== "PUBLISHED") {
+      if (!lockedEvent) {
+        throw new RegistrationFlowError(
+          404,
+          "Event not found or no longer accepting registrations."
+        );
+      }
+
+      if (lockedEvent.isTakenDown) {
+        throw new RegistrationFlowError(
+          403,
+          "This event has been removed by the platform administrator."
+        );
+      }
+
+      if (lockedEvent.status !== "PUBLISHED") {
         throw new RegistrationFlowError(
           404,
           "Event not found or no longer accepting registrations."

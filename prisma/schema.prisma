@@ -22,12 +22,25 @@ model Organization {
   passwordHash String
   logoUrl      String?
   description  String?
+  isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   events Event[]
 
+  @@index([isActive])
   @@map("organizations")
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("admins")
 }
 
 model Event {
@@ -54,6 +67,8 @@ model Event {
   registrationStartDate DateTime?
   registrationEndDate   DateTime?
   status                EventStatus @default(DRAFT)
+  isTakenDown           Boolean     @default(false)
+  takedownReason        String?
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 
@@ -63,6 +78,7 @@ model Event {
 
   @@index([organizationId, endTime])
   @@index([organizationId, status])
+  @@index([isTakenDown])
   @@map("events")
 }
 

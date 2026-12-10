@@ -61,6 +61,16 @@ export async function PATCH(
     }
 
     const { status, slug } = parsed.data;
+    if (result.event.isTakenDown && status === "PUBLISHED") {
+      return NextResponse.json(
+        {
+          error:
+            "This event has been taken down by the platform administrator and cannot be published.",
+        },
+        { status: 403 }
+      );
+    }
+
     const nextSlug = slug && slug !== result.event.slug ? slug : undefined;
 
     if (nextSlug) {

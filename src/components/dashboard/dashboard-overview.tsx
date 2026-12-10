@@ -167,6 +167,14 @@ function EventRowList({
                 {event.name}
               </h3>
               <EventStatusBadge status={event.status} />
+              {event.isTakenDown && (
+                <Badge
+                  variant="outline"
+                  className="border-destructive/30 bg-destructive/10 font-medium text-destructive"
+                >
+                  Taken Down by Admin
+                </Badge>
+              )}
               <Badge variant="outline" className="text-[11px] font-normal">
                 {event.category}
               </Badge>

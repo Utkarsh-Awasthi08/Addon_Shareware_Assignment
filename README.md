@@ -45,6 +45,12 @@ Full-stack multi-tenant event management and free registration platform built wi
   - Added `GET /api/events/[id]/participants/export` for RFC 4180 CSV export including fixed attendee columns plus every dynamic form field
   - Added `PUT /api/events/[id]` and `DELETE /api/events/[id]` with cascade cleanup + uploaded media deletion, plus `CANCELLED` lifecycle handling displaying a public cancellation banner on `/event/[slug]`
   - Upgraded `/dashboard/events/[id]` with analytics KPI cards, category breakdown progress bars, daily registrations bar chart, searchable/filterable participants table, full submission detail dialog, Cancel & Delete `AlertDialog` confirmations, and `/dashboard/events/[id]/edit`
+- **Module 10 — Platform Admin Panel (Bonus)** (Completed)
+  - Added `Admin` model, `Organization.isActive`, and `Event.isTakenDown` / `takedownReason` fields in `prisma/schema.prisma`, plus idempotent `prisma/seed.ts` reading `ADMIN_EMAIL` / `ADMIN_PASSWORD`
+  - Added strictly isolated `admin_session` HTTP-only JWT authentication (`role: "admin"` claim) with `/api/admin/auth/{login,logout,me}`, `getAuthenticatedAdmin()`, and Next.js proxy protection blocking organizations and unauthenticated users from `/admin/*` and `/api/admin/*`
+  - Added `/api/admin/overview`, `/api/admin/organizations` (+ `PATCH .../status`), and `/api/admin/events` (+ `PATCH .../takedown`)
+  - Enforced organization deactivation across login/dashboard sessions and event takedowns across `/event/[slug]`, `/api/public/events/[slug]`, and `/api/public/events/[slug]/register`
+  - Built `/admin/login` and `/admin` Platform Admin Panel with platform KPIs, searchable Organizations & All Events tables, `AlertDialog` activation/deactivation confirmations, and takedown reason dialogs
 
 ---
 
@@ -78,10 +84,11 @@ Full-stack multi-tenant event management and free registration platform built wi
    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    ```
 
-3. **Run database migrations & generate Prisma client**
+3. **Run database migrations & seed the platform admin**
 
    ```bash
    npx prisma migrate dev
+   npx prisma db seed
    ```
 
 4. **Start the development server**
@@ -90,4 +97,4 @@ Full-stack multi-tenant event management and free registration platform built wi
    npm run dev
    ```
 
-   Open [http://localhost:3000](http://localhost:3000).
+   Open [http://localhost:3000](http://localhost:3000) (or [http://localhost:3000/admin/login](http://localhost:3000/admin/login) for Platform Admin access).

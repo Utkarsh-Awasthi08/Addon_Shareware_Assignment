@@ -31,7 +31,11 @@ Full-stack multi-tenant event management and free registration platform built wi
   - Shared `computeRegistrationAvailability` helper (`src/lib/registrationAvailability.ts`) tracking open/scheduled/ended/full states, remaining seats, and sold-out tiers
   - Transactional `GET` / `PUT /api/events/[id]/tickets` endpoints enforcing date order, positive quantities, and protection against shrinking/deleting categories with existing registrations
   - Ticket & Capacity Manager UI at `/dashboard/events/[id]/tickets` plus live ticket cards, remaining seat badges, and automatic closed states inside `EventLandingPageRenderer` / `DynamicRegistrationForm`
-- **Modules 7–9** — Upcoming (to be implemented sequentially)
+- **Module 7 — Publishing & Public Link** (Completed)
+  - Added unauthenticated `GET /api/public/events/[slug]` endpoint and public SSR route `/event/[slug]` (returning 404 / unpublished screen when `DRAFT`, rendering the full customized landing page + live ticket tiers + dynamic form when `PUBLISHED` or `CLOSED`)
+  - Added protected `PATCH /api/events/[id]/status` endpoint supporting `PUBLISHED` / `DRAFT` / `CLOSED` lifecycle transitions and custom URL slug updates with uniqueness checks
+  - Added `PublishingPanel` on `/dashboard/events/[id]` with Publish, Close Registrations, Reopen, Unpublish, Copy Link, Open Public Page, and custom slug controls
+- **Modules 8–9** — Upcoming (to be implemented sequentially)
 
 ---
 

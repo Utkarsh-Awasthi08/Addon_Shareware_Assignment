@@ -156,3 +156,24 @@ export function buildEventDateTimes(
 
   return { date, startTime, endTime };
 }
+
+export const EVENT_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export const updateEventStatusSchema = z.object({
+  status: z.enum(["PUBLISHED", "DRAFT", "CLOSED"], {
+    error: "Status must be PUBLISHED, DRAFT, or CLOSED",
+  }),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, "Slug must be at least 3 characters")
+    .max(80, "Slug must be 80 characters or fewer")
+    .regex(
+      EVENT_SLUG_REGEX,
+      "Slug may only contain lowercase letters, numbers, and single hyphens"
+    )
+    .optional(),
+});
+
+export type UpdateEventStatusInput = z.infer<typeof updateEventStatusSchema>;

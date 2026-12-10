@@ -23,7 +23,7 @@ import {
 import { DynamicRegistrationForm } from "@/components/forms/DynamicRegistrationForm";
 import { createDefaultFormFields } from "@/lib/form-defaults";
 import { cn } from "cn";
-import type { FormFieldConfig } from "@/types/form";
+import type { FormFieldConfig, RegistrationFormData } from "@/types/form";
 import type {
   LandingPageConfig,
   LandingPageEventContext,
@@ -39,6 +39,10 @@ interface EventLandingPageRendererProps {
   availability?: RegistrationAvailability | null;
   isPreview?: boolean;
   onCtaClick?: () => void;
+  onRegisterSubmit?: (
+    data: RegistrationFormData,
+    ticketCategoryId?: string
+  ) => Promise<void> | void;
   registrationSlot?: React.ReactNode;
 }
 
@@ -671,6 +675,7 @@ export function EventLandingPageRenderer({
   availability = null,
   isPreview = false,
   onCtaClick,
+  onRegisterSubmit,
   registrationSlot,
 }: EventLandingPageRendererProps) {
   const resolvedFormFields = formFields ?? createDefaultFormFields();
@@ -1026,6 +1031,7 @@ export function EventLandingPageRenderer({
               <DynamicRegistrationForm
                 fields={resolvedFormFields}
                 availability={availability}
+                onSubmit={onRegisterSubmit}
                 isPreview={isPreview}
                 submitLabel={config.hero.ctaText || "Register Now"}
                 primaryColor={palette.primary}

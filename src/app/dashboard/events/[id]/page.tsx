@@ -20,6 +20,7 @@ import {
   Users,
   Video,
 } from "lucide-react";
+import { PublishingPanel } from "@/components/events/PublishingPanel";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -105,7 +106,13 @@ async function EventWorkspaceContent({
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Link2 className="size-3.5 shrink-0" />
             <span className="font-mono">{`/event/${event.slug}`}</span>
-            <span>(Public page publishing arrives in Module 7)</span>
+            <span>
+              {event.status === "PUBLISHED"
+                ? "· Live & accepting registrations"
+                : event.status === "CLOSED"
+                  ? "· Public page visible (registrations closed)"
+                  : "· Draft (hidden from public)"}
+            </span>
           </div>
         </div>
 
@@ -145,6 +152,16 @@ async function EventWorkspaceContent({
           </Link>
         </div>
       </div>
+
+      {/* Publishing & Public Link Control Panel */}
+      <PublishingPanel
+        eventId={event.id}
+        initialStatus={event.status}
+        initialSlug={event.slug}
+        fallbackOrigin={
+          process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+        }
+      />
 
       {/* Banner & Logo Visual Header */}
       {(event.bannerUrl || event.logoUrl) && (

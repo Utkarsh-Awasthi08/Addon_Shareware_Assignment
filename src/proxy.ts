@@ -17,7 +17,10 @@ function isProtectedApiRoute(request: NextRequest): boolean {
   if (!pathname.startsWith("/api/")) {
     return false;
   }
-  if (PUBLIC_API_ROUTES.has(pathname)) {
+  if (
+    PUBLIC_API_ROUTES.has(pathname) ||
+    pathname.startsWith("/api/public/")
+  ) {
     return false;
   }
   if (request.method === "GET" && pathname.startsWith("/api/uploads/")) {

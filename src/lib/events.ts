@@ -1,4 +1,6 @@
 import "server-only";
+import { cache } from "react";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { createDefaultFormFields } from "@/lib/form-defaults";
 import { createDefaultLandingPageConfig } from "@/lib/landing-page-defaults";
@@ -12,9 +14,8 @@ import type {
 } from "@/types/landing-page";
 import type { TicketSettingsResponse } from "@/types/tickets";
 
-export const EVENT_DETAIL_SELECT = {
+const SHARED_EVENT_FIELDS = {
   id: true,
-  organizationId: true,
   name: true,
   slug: true,
   description: true,
@@ -39,7 +40,7 @@ export const EVENT_DETAIL_SELECT = {
   createdAt: true,
   updatedAt: true,
   ticketCategories: {
-    orderBy: { order: "asc" },
+    orderBy: { order: "asc" as const },
     select: {
       id: true,
       name: true,
@@ -58,7 +59,35 @@ export const EVENT_DETAIL_SELECT = {
       registrations: true,
     },
   },
-} as const;
+} satisfies Prisma.EventSelect;
+
+export const EVENT_DETAIL_SELECT = {
+  ...SHARED_EVENT_FIELDS,
+  organizationId: true,
+} satisfies Prisma.EventSelect;
+
+export const PUBLIC_EVENT_SELECT = {
+  ...SHARED_EVENT_FIELDS,
+  organization: {
+    select: {
+      name: true,
+      logoUrl: true,
+    },
+  },
+} satisfies Prisma.EventSelect;
+
+export type OwnedEventRecord = Prisma.EventGetPayload<{
+  select: typeof EVENT_DETAIL_SELECT;
+}>;
+
+export type PublicEventRecord = Prisma.EventGetPayload<{
+  select: typeof PUBLIC_EVENT_SELECT;
+}>;
+
+export type ResolvableEventRecord = Omit<
+  PublicEventRecord,
+  "organization"
+>;
 
 export async function getOrganizationEvents(organizationId: string) {
   return prisma.event.findMany({
@@ -88,12 +117,33 @@ export async function getEventWithOwnershipCheck(
   return { status: "ok" as const, event };
 }
 
-export type OwnedEventRecord = NonNullable<
-  Awaited<ReturnType<typeof getEventWithOwnershipCheck>>["event"]
->;
+/**
+ * Fetches a publicly visible event (PUBLISHED or CLOSED) by its unique slug.
+ * Excludes DRAFT/CANCELLED events and never selects private organization fields.
+ */
+export const getPublicEventBySlug = cache(async (slug: string) => {
+  if (typeof slug !== "string") {
+    return null;
+  }
+  const normalizedSlug = slug.trim().toLowerCase();
+  if (!normalizedSlug) {
+    return null;
+  }
+
+  const event = await prisma.event.findUnique({
+    where: { slug: normalizedSlug },
+    select: PUBLIC_EVENT_SELECT,
+  });
+
+  if (!event || (event.status !== "PUBLISHED" && event.status !== "CLOSED")) {
+    return null;
+  }
+
+  return event;
+});
 
 export function serializeEventForLandingPage(
-  event: OwnedEventRecord
+  event: ResolvableEventRecord
 ): LandingPageEventContext {
   return {
     id: event.id,
@@ -116,7 +166,7 @@ export function serializeEventForLandingPage(
   };
 }
 
-export function resolveEventLandingPageConfig(event: OwnedEventRecord): {
+export function resolveEventLandingPageConfig(event: ResolvableEventRecord): {
   config: LandingPageConfig;
   isDefault: boolean;
 } {
@@ -135,7 +185,7 @@ export function resolveEventLandingPageConfig(event: OwnedEventRecord): {
   };
 }
 
-export function resolveEventFormFields(event: OwnedEventRecord): {
+export function resolveEventFormFields(event: ResolvableEventRecord): {
   fields: FormFieldConfig[];
   isDefault: boolean;
 } {
@@ -155,7 +205,7 @@ export function resolveEventFormFields(event: OwnedEventRecord): {
 }
 
 export function resolveEventTicketSettings(
-  event: OwnedEventRecord
+  event: ResolvableEventRecord
 ): TicketSettingsResponse {
   const availability = computeRegistrationAvailability({
     status: event.status,

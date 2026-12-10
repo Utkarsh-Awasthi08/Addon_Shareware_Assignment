@@ -49,6 +49,7 @@ model Event {
   logoUrl           String?
   promoVideoUrl     String?
   landingPageConfig Json?
+  formFields        Json?
   status            EventStatus @default(DRAFT)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt

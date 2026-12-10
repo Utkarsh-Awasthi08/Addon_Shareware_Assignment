@@ -20,7 +20,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { DynamicRegistrationForm } from "@/components/forms/DynamicRegistrationForm";
+import { createDefaultFormFields } from "@/lib/form-defaults";
 import { cn } from "cn";
+import type { FormFieldConfig } from "@/types/form";
 import type {
   LandingPageConfig,
   LandingPageEventContext,
@@ -31,6 +34,7 @@ import type {
 interface EventLandingPageRendererProps {
   event: LandingPageEventContext;
   config: LandingPageConfig;
+  formFields?: FormFieldConfig[];
   isPreview?: boolean;
   onCtaClick?: () => void;
   registrationSlot?: React.ReactNode;
@@ -661,10 +665,12 @@ function RenderSection({
 export function EventLandingPageRenderer({
   event,
   config,
+  formFields,
   isPreview = false,
   onCtaClick,
   registrationSlot,
 }: EventLandingPageRendererProps) {
+  const resolvedFormFields = formFields ?? createDefaultFormFields();
   const isDark = getLuminance(config.theme.backgroundColor) < 145;
   const palette: SurfacePalette = {
     isDark,
@@ -689,7 +695,7 @@ export function EventLandingPageRenderer({
       onCtaClick();
       return;
     }
-    const target = document.getElementById("event-registration-section");
+    const target = document.getElementById("register");
     target?.scrollIntoView({ behavior: "smooth" });
   }
 
@@ -984,44 +990,44 @@ export function EventLandingPageRenderer({
           ))
         )}
 
-        {/* Registration Section Anchor / Slot for Modules 5–8 */}
-        <section id="event-registration-section" className="pt-2">
+        {/* Registration Section (#register) */}
+        <section id="register" className="pt-2">
           {registrationSlot ? (
             registrationSlot
           ) : (
             <div
-              className="flex flex-col items-start justify-between gap-4 rounded-2xl border p-6 sm:flex-row sm:items-center sm:p-8"
+              className="rounded-2xl border p-6 sm:p-8"
               style={{
-                borderColor: palette.primaryBorder,
-                backgroundColor: palette.primaryTint,
+                backgroundColor: palette.cardBg,
+                borderColor: palette.cardBorder,
               }}
             >
-              <div className="space-y-1">
+              <div className="mb-6 space-y-1.5">
+                <div
+                  className="h-1 w-10 rounded-full"
+                  style={{ backgroundColor: palette.primary }}
+                />
                 <h2
-                  className="text-xl font-bold tracking-tight"
+                  className="text-2xl font-bold tracking-tight"
                   style={{ color: palette.text }}
                 >
-                  Ready to attend {event.name}?
+                  {`Register for ${event.name}`}
                 </h2>
                 <p className="text-sm" style={{ color: palette.muted }}>
                   {isPreview
-                    ? "Your custom registration form and free ticket selection will render here once configured."
-                    : "Reserve your free spot now."}
+                    ? "Live preview of your event registration form. Submit to test client-side validation."
+                    : "Complete the form below to reserve your free spot."}
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={handlePrimaryCta}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold shadow-xs transition-opacity hover:opacity-90"
-                style={{
-                  backgroundColor: palette.primary,
-                  color: palette.primaryText,
-                }}
-              >
-                {config.hero.ctaText || "Register Now"}
-                <ArrowRight className="size-4" />
-              </button>
+              <DynamicRegistrationForm
+                fields={resolvedFormFields}
+                isPreview={isPreview}
+                submitLabel={config.hero.ctaText || "Register Now"}
+                primaryColor={palette.primary}
+                primaryTextColor={palette.primaryText}
+                isDarkSurface={palette.isDark}
+              />
             </div>
           )}
         </section>

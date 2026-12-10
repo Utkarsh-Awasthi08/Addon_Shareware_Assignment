@@ -42,13 +42,6 @@ export const metadata: Metadata = {
 
 const UPCOMING_WORKSPACE_MODULES = [
   {
-    title: "Dynamic Registration Form",
-    moduleLabel: "Module 5",
-    description:
-      "Add custom participant fields, field types, dropdown options, and validation rules.",
-    icon: ClipboardList,
-  },
-  {
     title: "Ticket Categories & Capacity",
     moduleLabel: "Module 6",
     description:
@@ -129,6 +122,16 @@ async function EventWorkspaceContent({
             className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
           >
             Create Another Event
+          </Link>
+          <Link
+            href={`/dashboard/events/${event.id}/form-builder`}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "gap-1.5"
+            )}
+          >
+            <ClipboardList className="size-4" />
+            Form Builder
           </Link>
           <Link
             href={`/dashboard/events/${event.id}/builder`}
@@ -331,6 +334,42 @@ async function EventWorkspaceContent({
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   Customize hero banner, templates, colors, fonts, and all 7
                   page sections with live preview.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="mt-1 size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={`/dashboard/events/${event.id}/form-builder`}
+            className="group flex items-start justify-between gap-3 rounded-xl border border-primary/25 bg-primary/[0.03] p-4 transition-colors hover:border-primary/50 hover:bg-primary/[0.06]"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <ClipboardList className="size-4" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Dynamic Registration Form
+                  </h3>
+                  <Badge
+                    variant="secondary"
+                    className={cn(
+                      "text-[11px]",
+                      Array.isArray(event.formFields)
+                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        : ""
+                    )}
+                  >
+                    {Array.isArray(event.formFields)
+                      ? `Customized (${event.formFields.length})`
+                      : "Default (3)"}
+                  </Badge>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Add custom fields, presets, dropdown/radio/checkbox options,
+                  and live validation rules.
                 </p>
               </div>
             </div>

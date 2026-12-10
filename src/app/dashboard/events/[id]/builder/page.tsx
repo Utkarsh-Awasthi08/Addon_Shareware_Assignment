@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireAuthenticatedOrg } from "@/lib/auth";
 import {
   getEventWithOwnershipCheck,
+  resolveEventFormFields,
   resolveEventLandingPageConfig,
   serializeEventForLandingPage,
 } from "@/lib/events";
@@ -30,12 +31,14 @@ async function BuilderPageContent({
 
   const eventContext = serializeEventForLandingPage(result.event);
   const { config, isDefault } = resolveEventLandingPageConfig(result.event);
+  const { fields } = resolveEventFormFields(result.event);
 
   return (
     <LandingPageBuilder
       event={eventContext}
       initialConfig={config}
       initialIsDefault={isDefault}
+      formFields={fields}
     />
   );
 }

@@ -21,7 +21,12 @@ Full-stack multi-tenant event management and free registration platform built wi
   - Added `landingPageConfig` JSON field on `Event` storing template (`modern` / `classic`), theme (`primaryColor`, `backgroundColor`, `fontFamily`), hero config, and ordered modular sections (`about`, `schedule`, `speakers`, `sponsors`, `venue`, `faqs`, `contact`)
   - Protected `GET /api/events/[id]/landing-page`, `PUT /api/events/[id]/landing-page`, and `POST /api/uploads` endpoints with Zod validation and strict organization ownership checks
   - Reusable `EventLandingPageRenderer` component (also powering live preview and future public event pages) and responsive split-screen/mobile-tabbed builder at `/dashboard/events/[id]/builder`
-- **Modules 5–9** — Upcoming (to be implemented sequentially)
+- **Module 5 — Dynamic Registration Form Builder** (Completed)
+  - Added `formFields` JSON column on `Event` initialized with default `Full Name`, `Email`, and `Phone` fields
+  - Protected `GET /api/events/[id]/form` and `PUT /api/events/[id]/form` endpoints with Zod validation (enforcing options on dropdown/radio/checkbox fields and unique field keys)
+  - Shared `validateRegistrationForm` helper (`src/lib/validateRegistrationForm.ts`) + reusable `DynamicRegistrationForm` component embedded directly inside `EventLandingPageRenderer` (`#register`)
+  - Responsive split-screen Form Builder at `/dashboard/events/[id]/form-builder` with 11 quick-add presets, all 9 field types, options manager, and live validation preview
+- **Modules 6–9** — Upcoming (to be implemented sequentially)
 
 ---
 

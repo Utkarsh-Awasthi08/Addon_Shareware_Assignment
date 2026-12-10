@@ -55,6 +55,7 @@ import {
 } from "@/lib/landing-page-defaults";
 import { landingPageConfigSchema } from "@/lib/validations/landing-page";
 import { cn } from "cn";
+import type { FormFieldConfig } from "@/types/form";
 import type {
   LandingPageConfig,
   LandingPageEventContext,
@@ -68,6 +69,7 @@ interface LandingPageBuilderProps {
   event: LandingPageEventContext;
   initialConfig: LandingPageConfig;
   initialIsDefault: boolean;
+  formFields: FormFieldConfig[];
 }
 
 const SECTION_TYPES = Object.keys(
@@ -88,6 +90,7 @@ export function LandingPageBuilder({
   event,
   initialConfig,
   initialIsDefault,
+  formFields,
 }: LandingPageBuilderProps) {
   const router = useRouter();
 
@@ -738,6 +741,7 @@ export function LandingPageBuilder({
           <EventLandingPageRenderer
             event={event}
             config={config}
+            formFields={formFields}
             isPreview
           />
         </div>

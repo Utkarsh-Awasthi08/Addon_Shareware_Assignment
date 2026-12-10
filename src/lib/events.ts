@@ -1,7 +1,10 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { createDefaultFormFields } from "@/lib/form-defaults";
 import { createDefaultLandingPageConfig } from "@/lib/landing-page-defaults";
+import { formConfigPayloadSchema } from "@/lib/validations/form";
 import { landingPageConfigSchema } from "@/lib/validations/landing-page";
+import type { FormFieldConfig } from "@/types/form";
 import type {
   LandingPageConfig,
   LandingPageEventContext,
@@ -26,6 +29,7 @@ export const EVENT_DETAIL_SELECT = {
   logoUrl: true,
   promoVideoUrl: true,
   landingPageConfig: true,
+  formFields: true,
   status: true,
   createdAt: true,
   updatedAt: true,
@@ -107,6 +111,25 @@ export function resolveEventLandingPageConfig(event: OwnedEventRecord): {
 
   return {
     config: createDefaultLandingPageConfig(context),
+    isDefault: true,
+  };
+}
+
+export function resolveEventFormFields(event: OwnedEventRecord): {
+  fields: FormFieldConfig[];
+  isDefault: boolean;
+} {
+  if (Array.isArray(event.formFields)) {
+    const parsed = formConfigPayloadSchema.safeParse({
+      fields: event.formFields,
+    });
+    if (parsed.success) {
+      return { fields: parsed.data.fields, isDefault: false };
+    }
+  }
+
+  return {
+    fields: createDefaultFormFields(),
     isDefault: true,
   };
 }

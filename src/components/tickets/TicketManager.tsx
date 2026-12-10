@@ -268,6 +268,26 @@ export function TicketManager({
 
   const statusMeta = getAvailabilityBadgeMeta(liveAvailability);
 
+  const totalAllocatedCategorySeats = useMemo(
+    () =>
+      categories.reduce((sum, cat) => {
+        const qty = Number.parseInt(cat.quantity, 10);
+        return sum + (Number.isFinite(qty) && qty > 0 ? qty : 0);
+      }, 0),
+    [categories]
+  );
+
+  const parsedMaxLimit =
+    maxRegistrationsInput.trim() === ""
+      ? null
+      : Number.parseInt(maxRegistrationsInput, 10);
+  const exceedsMaxLimit =
+    parsedMaxLimit !== null &&
+    Number.isFinite(parsedMaxLimit) &&
+    parsedMaxLimit > 0 &&
+    categories.length > 0 &&
+    totalAllocatedCategorySeats > parsedMaxLimit;
+
   function addPresetCategory(preset: TicketCategoryPreset) {
     setError(null);
     const exists = categories.some(
@@ -569,6 +589,12 @@ export function TicketManager({
               <p className="text-xs text-muted-foreground">
                 Hard cap across all ticket categories combined.
               </p>
+              {exceedsMaxLimit && (
+                <p className="text-xs font-medium text-destructive">
+                  Total category seats ({totalAllocatedCategorySeats}) cannot
+                  exceed this limit ({parsedMaxLimit}).
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -651,13 +677,30 @@ export function TicketManager({
                     ? "Scheduled: registrations will open at the configured start time."
                     : liveAvailability.closedReason === "ENDED"
                       ? "Ended: registration deadline has passed."
-                      : liveAvailability.closedReason === "CLOSED_BY_ORGANIZER"
-                        ? "Event status is currently closed/cancelled."
-                        : "Capacity reached: no seats remaining."}
+                      : liveAvailability.closedReason === "EVENT_CANCELLED"
+                        ? "Event status is currently cancelled."
+                        : liveAvailability.closedReason ===
+                            "CLOSED_BY_ORGANIZER"
+                          ? "Event status is currently closed."
+                          : "Capacity reached: no seats remaining."}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
+              {categories.length > 0 && (
+                <span>
+                  Category Seats:{" "}
+                  <strong
+                    className={cn(
+                      "tabular-nums",
+                      exceedsMaxLimit ? "text-destructive" : "text-foreground"
+                    )}
+                  >
+                    {totalAllocatedCategorySeats}
+                    {parsedMaxLimit !== null ? ` / ${parsedMaxLimit}` : ""}
+                  </strong>
+                </span>
+              )}
               <span className="inline-flex items-center gap-1.5">
                 <Users className="size-3.5" />
                 Registered:{" "}

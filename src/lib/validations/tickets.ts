@@ -79,6 +79,20 @@ export const ticketsConfigPayloadSchema = z
       }
       seenNames.add(normalized);
     });
+
+    if (data.maxRegistrations !== null && data.ticketCategories.length > 0) {
+      const totalCategorySeats = data.ticketCategories.reduce(
+        (sum, cat) => sum + cat.quantity,
+        0
+      );
+      if (totalCategorySeats > data.maxRegistrations) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["maxRegistrations"],
+          message: `Total seats across ticket categories (${totalCategorySeats}) cannot exceed the maximum registration limit (${data.maxRegistrations}).`,
+        });
+      }
+    }
   })
   .transform((data) => ({
     maxRegistrations: data.maxRegistrations,

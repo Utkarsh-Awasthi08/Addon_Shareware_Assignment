@@ -40,23 +40,8 @@ export function computeRegistrationAvailability(
     (a, b) => a.order - b.order
   );
 
-  const categories: TicketCategoryItem[] = orderedInputs.map((cat) => {
-    const registeredCount = Math.max(0, cat.registeredCount);
-    const remainingSeats = Math.max(0, cat.quantity - registeredCount);
-    return {
-      id: cat.id,
-      name: cat.name,
-      description: cat.description,
-      quantity: cat.quantity,
-      order: cat.order,
-      registeredCount,
-      remainingSeats,
-      isSoldOut: remainingSeats === 0,
-    };
-  });
-
-  const sumCategoryRegistrations = categories.reduce(
-    (sum, cat) => sum + cat.registeredCount,
+  const sumCategoryRegistrations = orderedInputs.reduce(
+    (sum, cat) => sum + Math.max(0, cat.registeredCount),
     0
   );
   const totalRegistered = Math.max(
@@ -64,9 +49,9 @@ export function computeRegistrationAvailability(
     event.totalRegistrations ?? sumCategoryRegistrations
   );
 
-  const hasCategories = categories.length > 0;
-  const sumCategoryQuantities = categories.reduce(
-    (sum, cat) => sum + cat.quantity,
+  const hasCategories = orderedInputs.length > 0;
+  const sumCategoryQuantities = orderedInputs.reduce(
+    (sum, cat) => sum + Math.max(0, cat.quantity),
     0
   );
 
@@ -83,6 +68,27 @@ export function computeRegistrationAvailability(
     effectiveCapacity !== null
       ? Math.max(0, effectiveCapacity - totalRegistered)
       : null;
+
+  const categories: TicketCategoryItem[] = orderedInputs.map((cat) => {
+    const registeredCount = Math.max(0, cat.registeredCount);
+    const categoryRemaining = Math.max(0, cat.quantity - registeredCount);
+    // Cap per-category availability by overall remaining capacity so no tier overstates available seats.
+    const remainingSeats =
+      totalRemaining !== null
+        ? Math.min(categoryRemaining, totalRemaining)
+        : categoryRemaining;
+
+    return {
+      id: cat.id,
+      name: cat.name,
+      description: cat.description,
+      quantity: cat.quantity,
+      order: cat.order,
+      registeredCount,
+      remainingSeats,
+      isSoldOut: remainingSeats === 0,
+    };
+  });
 
   const startDate = toValidDate(event.registrationStartDate);
   const endDate = toValidDate(event.registrationEndDate);

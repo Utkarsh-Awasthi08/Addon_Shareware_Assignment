@@ -462,7 +462,10 @@ export function FormBuilder({
                               id={`typ-${field.id}`}
                               className="w-full"
                             >
-                              <SelectValue />
+                              <SelectValue>
+                                {FIELD_TYPE_META[field.type]?.label ??
+                                  field.type}
+                              </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                               {FORM_FIELD_TYPES.map((t) => (

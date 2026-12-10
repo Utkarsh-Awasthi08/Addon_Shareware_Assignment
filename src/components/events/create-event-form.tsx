@@ -10,6 +10,7 @@ import {
   FileText,
   Globe,
   ImagePlus,
+  Info,
   Loader2,
   MapPin,
   UserCheck,
@@ -62,6 +63,8 @@ export interface EditableEventInitialValues {
   bannerUrl: string | null;
   logoUrl: string | null;
   promoVideoUrl: string;
+  status?: "DRAFT" | "PUBLISHED" | "CLOSED" | "CANCELLED";
+  hasCustomLandingPage?: boolean;
 }
 
 interface EventFormProps {
@@ -552,6 +555,21 @@ export function EventForm({
           </p>
         </div>
       </div>
+
+      {isEdit && initialEvent?.status === "PUBLISHED" && (
+        <Alert>
+          <Info className="size-4" />
+          <AlertTitle>This event is currently published</AlertTitle>
+          <AlertDescription>
+            Saving changes keeps your public URL active and immediately updates
+            the live event schedule, venue, and existing registration ticket
+            details.
+            {initialEvent.hasCustomLandingPage
+              ? " Note: Custom copy or banners saved in the Landing Page Builder stay unchanged unless updated there."
+              : ""}
+          </AlertDescription>
+        </Alert>
+      )}
 
       {serverError && (
         <Alert variant="destructive">

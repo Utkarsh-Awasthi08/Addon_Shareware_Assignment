@@ -47,6 +47,8 @@ async function EditEventPageContent({
         bannerUrl: event.bannerUrl,
         logoUrl: event.logoUrl,
         promoVideoUrl: event.promoVideoUrl ?? "",
+        status: event.status,
+        hasCustomLandingPage: Boolean(event.landingPageConfig),
       }}
     />
   );

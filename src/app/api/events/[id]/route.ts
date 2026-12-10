@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireApiOrg } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -167,6 +168,10 @@ export async function PUT(
         await storageProvider.deleteFile(existingEvent.logoUrl);
       }
 
+      revalidatePath("/dashboard");
+      revalidatePath(`/dashboard/events/${updated.id}`);
+      revalidatePath(`/event/${updated.slug}`);
+
       return NextResponse.json({ event: updated });
     } catch (updateError) {
       if (mediaResult.bannerUrl) {
@@ -226,6 +231,10 @@ export async function DELETE(
         ? storageProvider.deleteFile(result.event.logoUrl)
         : Promise.resolve(),
     ]);
+
+    revalidatePath("/dashboard");
+    revalidatePath(`/dashboard/events/${result.event.id}`);
+    revalidatePath(`/event/${result.event.slug}`);
 
     return NextResponse.json({ deleted: true, id: result.event.id });
   } catch (error) {

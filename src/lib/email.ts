@@ -144,13 +144,17 @@ export async function sendRegistrationConfirmationEmail(
       auth: { user, pass },
     });
 
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from,
       to: input.to,
       subject: `Registration Confirmed: ${input.eventName} (${input.registrationCode})`,
       text,
       html,
     });
+
+    console.info(
+      `[Email] Confirmation sent to ${input.to} | Code: ${input.registrationCode} | messageId=${info.messageId}`
+    );
 
     return { sent: true };
   } catch (error) {

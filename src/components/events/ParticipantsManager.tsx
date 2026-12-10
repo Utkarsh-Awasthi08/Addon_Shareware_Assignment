@@ -124,6 +124,14 @@ export function ParticipantsManager({
   const participants = activeData.participants;
   const totalRegistrations = activeData.stats.totalRegistrations;
 
+  const selectedCategoryLabel =
+    ticketCategoryId === "ALL"
+      ? "All Categories"
+      : ticketCategoryId === "__none__"
+        ? "No Category Assigned"
+        : categories.find((cat) => cat.id === ticketCategoryId)?.name ??
+          "All Categories";
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchInput.trim());
@@ -317,7 +325,7 @@ export function ParticipantsManager({
               onValueChange={(value) => setTicketCategoryId(value ?? "ALL")}
             >
               <SelectTrigger id="filter-category" className="w-full">
-                <SelectValue placeholder="All Categories" />
+                <SelectValue>{selectedCategoryLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All Categories</SelectItem>

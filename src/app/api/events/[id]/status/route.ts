@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireApiOrg } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -92,6 +93,13 @@ export async function PATCH(
       },
       select: EVENT_DETAIL_SELECT,
     });
+
+    revalidatePath("/dashboard");
+    revalidatePath(`/dashboard/events/${updated.id}`);
+    revalidatePath(`/event/${result.event.slug}`);
+    if (updated.slug !== result.event.slug) {
+      revalidatePath(`/event/${updated.slug}`);
+    }
 
     return NextResponse.json({ event: updated });
   } catch (error) {

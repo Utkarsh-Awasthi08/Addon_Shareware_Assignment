@@ -42,13 +42,6 @@ export const metadata: Metadata = {
 
 const UPCOMING_WORKSPACE_MODULES = [
   {
-    title: "Ticket Categories & Capacity",
-    moduleLabel: "Module 6",
-    description:
-      "Configure free ticket tiers, per-category quantities, event limits, and registration dates.",
-    icon: Ticket,
-  },
-  {
     title: "Participants & Management",
     moduleLabel: "Modules 7–9",
     description:
@@ -122,6 +115,16 @@ async function EventWorkspaceContent({
             className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
           >
             Create Another Event
+          </Link>
+          <Link
+            href={`/dashboard/events/${event.id}/tickets`}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "gap-1.5"
+            )}
+          >
+            <Ticket className="size-4" />
+            Tickets &amp; Capacity
           </Link>
           <Link
             href={`/dashboard/events/${event.id}/form-builder`}
@@ -370,6 +373,45 @@ async function EventWorkspaceContent({
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   Add custom fields, presets, dropdown/radio/checkbox options,
                   and live validation rules.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="mt-1 size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href={`/dashboard/events/${event.id}/tickets`}
+            className="group flex items-start justify-between gap-3 rounded-xl border border-primary/25 bg-primary/[0.03] p-4 transition-colors hover:border-primary/50 hover:bg-primary/[0.06]"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Ticket className="size-4" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Ticket Categories &amp; Capacity
+                  </h3>
+                  <Badge
+                    variant="secondary"
+                    className={cn(
+                      "text-[11px]",
+                      event.ticketCategories.length > 0 ||
+                        event.maxRegistrations !== null
+                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        : ""
+                    )}
+                  >
+                    {event.ticketCategories.length > 0
+                      ? `${event.ticketCategories.length} ${event.ticketCategories.length === 1 ? "tier" : "tiers"}`
+                      : event.maxRegistrations !== null
+                        ? `Cap: ${event.maxRegistrations}`
+                        : "Unlimited"}
+                  </Badge>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Set free ticket tiers, per-category quotas, maximum event
+                  capacity, and registration dates.
                 </p>
               </div>
             </div>

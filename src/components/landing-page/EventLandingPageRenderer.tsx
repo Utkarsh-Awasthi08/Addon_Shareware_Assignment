@@ -30,11 +30,13 @@ import type {
   LandingPageFontFamily,
   LandingPageSection,
 } from "@/types/landing-page";
+import type { RegistrationAvailability } from "@/types/tickets";
 
 interface EventLandingPageRendererProps {
   event: LandingPageEventContext;
   config: LandingPageConfig;
   formFields?: FormFieldConfig[];
+  availability?: RegistrationAvailability | null;
   isPreview?: boolean;
   onCtaClick?: () => void;
   registrationSlot?: React.ReactNode;
@@ -666,6 +668,7 @@ export function EventLandingPageRenderer({
   event,
   config,
   formFields,
+  availability = null,
   isPreview = false,
   onCtaClick,
   registrationSlot,
@@ -1022,6 +1025,7 @@ export function EventLandingPageRenderer({
 
               <DynamicRegistrationForm
                 fields={resolvedFormFields}
+                availability={availability}
                 isPreview={isPreview}
                 submitLabel={config.hero.ctaText || "Register Now"}
                 primaryColor={palette.primary}

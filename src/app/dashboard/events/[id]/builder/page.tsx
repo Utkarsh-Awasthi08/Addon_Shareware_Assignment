@@ -8,6 +8,7 @@ import {
   getEventWithOwnershipCheck,
   resolveEventFormFields,
   resolveEventLandingPageConfig,
+  resolveEventTicketSettings,
   serializeEventForLandingPage,
 } from "@/lib/events";
 
@@ -32,6 +33,7 @@ async function BuilderPageContent({
   const eventContext = serializeEventForLandingPage(result.event);
   const { config, isDefault } = resolveEventLandingPageConfig(result.event);
   const { fields } = resolveEventFormFields(result.event);
+  const ticketSettings = resolveEventTicketSettings(result.event);
 
   return (
     <LandingPageBuilder
@@ -39,6 +41,7 @@ async function BuilderPageContent({
       initialConfig={config}
       initialIsDefault={isDefault}
       formFields={fields}
+      availability={ticketSettings.availability}
     />
   );
 }

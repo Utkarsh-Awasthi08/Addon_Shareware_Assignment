@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { createDefaultFormFields } from "@/lib/form-defaults";
 import { createDefaultLandingPageConfig } from "@/lib/landing-page-defaults";
+import { computeRegistrationAvailability } from "@/lib/registrationAvailability";
 import { formConfigPayloadSchema } from "@/lib/validations/form";
 import { landingPageConfigSchema } from "@/lib/validations/landing-page";
 import type { FormFieldConfig } from "@/types/form";
@@ -9,6 +10,7 @@ import type {
   LandingPageConfig,
   LandingPageEventContext,
 } from "@/types/landing-page";
+import type { TicketSettingsResponse } from "@/types/tickets";
 
 export const EVENT_DETAIL_SELECT = {
   id: true,
@@ -30,9 +32,27 @@ export const EVENT_DETAIL_SELECT = {
   promoVideoUrl: true,
   landingPageConfig: true,
   formFields: true,
+  maxRegistrations: true,
+  registrationStartDate: true,
+  registrationEndDate: true,
   status: true,
   createdAt: true,
   updatedAt: true,
+  ticketCategories: {
+    orderBy: { order: "asc" },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      quantity: true,
+      order: true,
+      _count: {
+        select: {
+          registrations: true,
+        },
+      },
+    },
+  },
   _count: {
     select: {
       registrations: true,
@@ -131,5 +151,33 @@ export function resolveEventFormFields(event: OwnedEventRecord): {
   return {
     fields: createDefaultFormFields(),
     isDefault: true,
+  };
+}
+
+export function resolveEventTicketSettings(
+  event: OwnedEventRecord
+): TicketSettingsResponse {
+  const availability = computeRegistrationAvailability({
+    status: event.status,
+    maxRegistrations: event.maxRegistrations,
+    registrationStartDate: event.registrationStartDate,
+    registrationEndDate: event.registrationEndDate,
+    totalRegistrations: event._count.registrations,
+    ticketCategories: event.ticketCategories.map((cat) => ({
+      id: cat.id,
+      name: cat.name,
+      description: cat.description,
+      quantity: cat.quantity,
+      order: cat.order,
+      registeredCount: cat._count.registrations,
+    })),
+  });
+
+  return {
+    maxRegistrations: availability.maxRegistrations,
+    registrationStartDate: availability.registrationStartDate,
+    registrationEndDate: availability.registrationEndDate,
+    ticketCategories: availability.categories,
+    availability,
   };
 }

@@ -26,7 +26,12 @@ Full-stack multi-tenant event management and free registration platform built wi
   - Protected `GET /api/events/[id]/form` and `PUT /api/events/[id]/form` endpoints with Zod validation (enforcing options on dropdown/radio/checkbox fields and unique field keys)
   - Shared `validateRegistrationForm` helper (`src/lib/validateRegistrationForm.ts`) + reusable `DynamicRegistrationForm` component embedded directly inside `EventLandingPageRenderer` (`#register`)
   - Responsive split-screen Form Builder at `/dashboard/events/[id]/form-builder` with 11 quick-add presets, all 9 field types, options manager, and live validation preview
-- **Modules 6–9** — Upcoming (to be implemented sequentially)
+- **Module 6 — Ticket Categories & Capacity** (Completed)
+  - Added `TicketCategory` model, `maxRegistrations`, `registrationStartDate`, `registrationEndDate` on `Event`, and `ticketCategoryId` FK on `Registration`
+  - Shared `computeRegistrationAvailability` helper (`src/lib/registrationAvailability.ts`) tracking open/scheduled/ended/full states, remaining seats, and sold-out tiers
+  - Transactional `GET` / `PUT /api/events/[id]/tickets` endpoints enforcing date order, positive quantities, and protection against shrinking/deleting categories with existing registrations
+  - Ticket & Capacity Manager UI at `/dashboard/events/[id]/tickets` plus live ticket cards, remaining seat badges, and automatic closed states inside `EventLandingPageRenderer` / `DynamicRegistrationForm`
+- **Modules 7–9** — Upcoming (to be implemented sequentially)
 
 ---
 

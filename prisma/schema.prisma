@@ -31,48 +31,72 @@ model Organization {
 }
 
 model Event {
-  id             String      @id @default(cuid())
-  organizationId String
-  name           String
-  slug           String      @unique
-  description    String
-  category       String
-  date           DateTime
-  startTime      DateTime
-  endTime        DateTime
-  isOnline       Boolean     @default(false)
-  venue          String
-  organizerName  String
-  contactEmail   String
-  contactPhone   String?
-  bannerUrl         String?
-  logoUrl           String?
-  promoVideoUrl     String?
-  landingPageConfig Json?
-  formFields        Json?
-  status            EventStatus @default(DRAFT)
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  id                    String      @id @default(cuid())
+  organizationId        String
+  name                  String
+  slug                  String      @unique
+  description           String
+  category              String
+  date                  DateTime
+  startTime             DateTime
+  endTime               DateTime
+  isOnline              Boolean     @default(false)
+  venue                 String
+  organizerName         String
+  contactEmail          String
+  contactPhone          String?
+  bannerUrl             String?
+  logoUrl               String?
+  promoVideoUrl         String?
+  landingPageConfig     Json?
+  formFields            Json?
+  maxRegistrations      Int?
+  registrationStartDate DateTime?
+  registrationEndDate   DateTime?
+  status                EventStatus @default(DRAFT)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
 
-  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  registrations Registration[]
+  organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ticketCategories TicketCategory[]
+  registrations    Registration[]
 
   @@index([organizationId, endTime])
   @@index([organizationId, status])
   @@map("events")
 }
 
+model TicketCategory {
+  id          String   @id @default(cuid())
+  eventId     String
+  name        String
+  description String?
+  quantity    Int
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  registrations Registration[]
+
+  @@index([eventId, order])
+  @@map("ticket_categories")
+}
+
 model Registration {
   id                 String   @id @default(cuid())
   registrationCode   String   @unique
   eventId            String
+  ticketCategoryId   String?
   participantName    String
   participantEmail   String
   ticketCategoryName String?
   createdAt          DateTime @default(now())
 
-  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticketCategory TicketCategory? @relation(fields: [ticketCategoryId], references: [id], onDelete: SetNull)
 
   @@index([eventId, createdAt])
+  @@index([ticketCategoryId])
   @@map("registrations")
 }

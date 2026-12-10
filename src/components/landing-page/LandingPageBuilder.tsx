@@ -64,12 +64,14 @@ import type {
   LandingPageSectionType,
   LandingPageTemplate,
 } from "@/types/landing-page";
+import type { RegistrationAvailability } from "@/types/tickets";
 
 interface LandingPageBuilderProps {
   event: LandingPageEventContext;
   initialConfig: LandingPageConfig;
   initialIsDefault: boolean;
   formFields: FormFieldConfig[];
+  availability: RegistrationAvailability;
 }
 
 const SECTION_TYPES = Object.keys(
@@ -91,6 +93,7 @@ export function LandingPageBuilder({
   initialConfig,
   initialIsDefault,
   formFields,
+  availability,
 }: LandingPageBuilderProps) {
   const router = useRouter();
 
@@ -742,6 +745,7 @@ export function LandingPageBuilder({
             event={event}
             config={config}
             formFields={formFields}
+            availability={availability}
             isPreview
           />
         </div>

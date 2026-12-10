@@ -22,8 +22,8 @@ export interface DashboardEventItem {
 export interface DashboardRecentRegistration {
   id: string;
   registrationCode: string;
-  participantName: string;
-  participantEmail: string;
+  participantName: string | null;
+  participantEmail: string | null;
   ticketCategoryName: string | null;
   createdAt: string;
   event: {

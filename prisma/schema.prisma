@@ -88,9 +88,11 @@ model Registration {
   registrationCode   String   @unique
   eventId            String
   ticketCategoryId   String?
-  participantName    String
-  participantEmail   String
   ticketCategoryName String?
+  participantName    String?
+  participantEmail   String?
+  participantPhone   String?
+  formData           Json
   createdAt          DateTime @default(now())
 
   event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)

@@ -501,10 +501,10 @@ export function DashboardOverview({
                       {data.recentRegistrations.map((reg) => (
                         <TableRow key={reg.id}>
                           <TableCell className="font-medium text-foreground">
-                            {reg.participantName}
+                            {reg.participantName || "Participant"}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {reg.participantEmail}
+                            {reg.participantEmail || "—"}
                           </TableCell>
                           <TableCell className="font-medium">
                             {reg.event.name}

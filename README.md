@@ -35,7 +35,12 @@ Full-stack multi-tenant event management and free registration platform built wi
   - Added unauthenticated `GET /api/public/events/[slug]` endpoint and public SSR route `/event/[slug]` (returning 404 / unpublished screen when `DRAFT`, rendering the full customized landing page + live ticket tiers + dynamic form when `PUBLISHED` or `CLOSED`)
   - Added protected `PATCH /api/events/[id]/status` endpoint supporting `PUBLISHED` / `DRAFT` / `CLOSED` lifecycle transitions and custom URL slug updates with uniqueness checks
   - Added `PublishingPanel` on `/dashboard/events/[id]` with Publish, Close Registrations, Reopen, Unpublish, Copy Link, Open Public Page, and custom slug controls
-- **Modules 8–9** — Upcoming (to be implemented sequentially)
+- **Module 8 — Participant Registration** (Completed)
+  - Expanded `Registration` schema in `prisma/schema.prisma` with `participantName`, `participantEmail`, `participantPhone`, and `formData` JSON
+  - Added `src/lib/email.ts` Nodemailer confirmation email helper with SMTP env variables in `.env.example` and graceful fallback when SMTP is unconfigured
+  - Added public `POST /api/public/events/[slug]/register` endpoint with server-side form validation (`validateRegistrationForm`), row-locked PostgreSQL `SELECT ... FOR UPDATE` transaction to prevent overbooking, collision-safe `REG-XXXXXX` code generation, and automatic capacity/deadline enforcement
+  - Added public `GET /api/public/registrations/[registrationCode]` endpoint and `/event/[slug]/confirmation/[registrationCode]` SSR confirmation screen featuring copyable Registration ID, submitted details summary, and downloadable/printable QR ticket
+- **Module 9** — Upcoming (Participant Management & CSV Export)
 
 ---
 

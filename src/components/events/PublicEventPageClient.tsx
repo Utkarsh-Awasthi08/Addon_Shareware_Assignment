@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { EventLandingPageRenderer } from "@/components/landing-page/EventLandingPageRenderer";
 import type { FormFieldConfig, RegistrationFormData } from "@/types/form";
@@ -16,27 +17,61 @@ interface PublicEventPageClientProps {
   availability: RegistrationAvailability;
 }
 
+class RegistrationSubmissionError extends Error {
+  fieldErrors?: Record<string, string>;
+
+  constructor(message: string, fieldErrors?: Record<string, string>) {
+    super(message);
+    this.fieldErrors = fieldErrors;
+    this.name = "RegistrationSubmissionError";
+  }
+}
+
 export function PublicEventPageClient({
   event,
   landingPageConfig,
   formFields,
   availability,
 }: PublicEventPageClientProps) {
-  /**
-   * Prepared client submission handler (Module 7).
-   * Module 8 will connect this directly to POST /api/public/events/[slug]/register.
-   */
+  const router = useRouter();
+
   async function handleRegistrationSubmit(
     data: RegistrationFormData,
     ticketCategoryId?: string
   ) {
-    void data;
-    void ticketCategoryId;
-
-    toast.success("Registration inputs validated!", {
-      description:
-        "Submission saving and confirmation emails will be activated in Module 8.",
+    const response = await fetch(`/api/public/events/${event.slug}/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        formData: data,
+        ...(ticketCategoryId ? { ticketCategoryId } : {}),
+      }),
     });
+
+    const payload = (await response.json()) as {
+      registration?: { registrationCode: string };
+      error?: string;
+      fieldErrors?: Record<string, string>;
+    };
+
+    if (!response.ok || !payload.registration) {
+      if (response.status === 409) {
+        router.refresh();
+      }
+      const message =
+        payload.error ?? "Unable to complete registration. Please try again.";
+      toast.error(message);
+      throw new RegistrationSubmissionError(message, payload.fieldErrors);
+    }
+
+    toast.success("You're registered!", {
+      description: `Confirmation ID: ${payload.registration.registrationCode}`,
+    });
+
+    router.push(
+      `/event/${event.slug}/confirmation/${payload.registration.registrationCode}`
+    );
+    router.refresh();
   }
 
   return (

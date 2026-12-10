@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { createDefaultFormFields } from "@/lib/form-defaults";
 import { createDefaultLandingPageConfig } from "@/lib/landing-page-defaults";
 import { computeRegistrationAvailability } from "@/lib/registrationAvailability";
+import { parseStoredFormEntries } from "@/lib/registrationHelpers";
 import { formConfigPayloadSchema } from "@/lib/validations/form";
 import { landingPageConfigSchema } from "@/lib/validations/landing-page";
 import type { FormFieldConfig } from "@/types/form";
@@ -231,3 +232,88 @@ export function resolveEventTicketSettings(
     availability,
   };
 }
+
+/**
+ * Fetches public confirmation details for a registration by its unique registrationCode.
+ */
+export const getPublicRegistrationByCode = cache(
+  async (registrationCode: string) => {
+    if (typeof registrationCode !== "string") {
+      return null;
+    }
+    const normalizedCode = registrationCode.trim().toUpperCase();
+    if (!normalizedCode) {
+      return null;
+    }
+
+    const registration = await prisma.registration.findUnique({
+      where: { registrationCode: normalizedCode },
+      select: {
+        id: true,
+        registrationCode: true,
+        ticketCategoryId: true,
+        ticketCategoryName: true,
+        participantName: true,
+        participantEmail: true,
+        participantPhone: true,
+        formData: true,
+        createdAt: true,
+        event: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            category: true,
+            date: true,
+            startTime: true,
+            endTime: true,
+            isOnline: true,
+            venue: true,
+            organizerName: true,
+            contactEmail: true,
+            contactPhone: true,
+            logoUrl: true,
+            bannerUrl: true,
+            status: true,
+          },
+        },
+      },
+    });
+
+    if (
+      !registration ||
+      registration.event.status === "DRAFT" ||
+      registration.event.status === "CANCELLED"
+    ) {
+      return null;
+    }
+
+    return {
+      id: registration.id,
+      registrationCode: registration.registrationCode,
+      ticketCategoryId: registration.ticketCategoryId,
+      ticketCategoryName: registration.ticketCategoryName,
+      participantName: registration.participantName,
+      participantEmail: registration.participantEmail,
+      participantPhone: registration.participantPhone,
+      entries: parseStoredFormEntries(registration.formData),
+      createdAt: registration.createdAt.toISOString(),
+      event: {
+        id: registration.event.id,
+        name: registration.event.name,
+        slug: registration.event.slug,
+        category: registration.event.category,
+        date: registration.event.date.toISOString(),
+        startTime: registration.event.startTime.toISOString(),
+        endTime: registration.event.endTime.toISOString(),
+        isOnline: registration.event.isOnline,
+        venue: registration.event.venue,
+        organizerName: registration.event.organizerName,
+        contactEmail: registration.event.contactEmail,
+        contactPhone: registration.event.contactPhone,
+        logoUrl: registration.event.logoUrl,
+        bannerUrl: registration.event.bannerUrl,
+      },
+    };
+  }
+);

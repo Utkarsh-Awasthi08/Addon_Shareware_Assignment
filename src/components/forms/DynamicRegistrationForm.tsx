@@ -211,6 +211,15 @@ export function DynamicRegistrationForm({
         hasCategories ? resolvedSelectedCategoryId : undefined
       );
     } catch (error) {
+      if (
+        error &&
+        typeof error === "object" &&
+        "fieldErrors" in error &&
+        error.fieldErrors &&
+        typeof error.fieldErrors === "object"
+      ) {
+        setErrors(error.fieldErrors as Record<string, string>);
+      }
       setSubmitError(
         error instanceof Error
           ? error.message
@@ -549,7 +558,7 @@ export function DynamicRegistrationForm({
         {isSubmitting ? (
           <>
             <Loader2 className="size-4 animate-spin" />
-            Submitting...
+            Submitting Registration...
           </>
         ) : isPreview ? (
           `${submitLabel} (Preview Mode)`

@@ -40,7 +40,11 @@ Full-stack multi-tenant event management and free registration platform built wi
   - Added `src/lib/email.ts` Nodemailer confirmation email helper with SMTP env variables in `.env.example` and graceful fallback when SMTP is unconfigured
   - Added public `POST /api/public/events/[slug]/register` endpoint with server-side form validation (`validateRegistrationForm`), row-locked PostgreSQL `SELECT ... FOR UPDATE` transaction to prevent overbooking, collision-safe `REG-XXXXXX` code generation, and automatic capacity/deadline enforcement
   - Added public `GET /api/public/registrations/[registrationCode]` endpoint and `/event/[slug]/confirmation/[registrationCode]` SSR confirmation screen featuring copyable Registration ID, submitted details summary, and downloadable/printable QR ticket
-- **Module 9** — Upcoming (Participant Management & CSV Export)
+- **Module 9 — Event Management Dashboard** (Completed)
+  - Added organization-scoped `GET /api/events/[id]/participants` (with search, ticket category filter, date range filter, per-event KPIs, per-category breakdown, and daily registration trend counts)
+  - Added `GET /api/events/[id]/participants/export` for RFC 4180 CSV export including fixed attendee columns plus every dynamic form field
+  - Added `PUT /api/events/[id]` and `DELETE /api/events/[id]` with cascade cleanup + uploaded media deletion, plus `CANCELLED` lifecycle handling displaying a public cancellation banner on `/event/[slug]`
+  - Upgraded `/dashboard/events/[id]` with analytics KPI cards, category breakdown progress bars, daily registrations bar chart, searchable/filterable participants table, full submission detail dialog, Cancel & Delete `AlertDialog` confirmations, and `/dashboard/events/[id]/edit`
 
 ---
 

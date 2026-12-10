@@ -47,10 +47,52 @@ import {
 import { createEventSchema } from "@/lib/validations/event";
 import { cn } from "cn";
 
+export interface EditableEventInitialValues {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  startTimeIso: string;
+  endTimeIso: string;
+  isOnline: boolean;
+  venue: string;
+  organizerName: string;
+  contactEmail: string;
+  contactPhone: string;
+  bannerUrl: string | null;
+  logoUrl: string | null;
+  promoVideoUrl: string;
+}
+
+interface EventFormProps {
+  mode?: "create" | "edit";
+  initialEvent?: EditableEventInitialValues;
+  defaultOrganizerName: string;
+  defaultContactEmail: string;
+  defaultContactPhone: string;
+}
+
 interface CreateEventFormProps {
   defaultOrganizerName: string;
   defaultContactEmail: string;
   defaultContactPhone: string;
+}
+
+function formatDateInputValue(iso: string, useLocal: boolean): string {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "";
+  const year = useLocal ? d.getFullYear() : d.getUTCFullYear();
+  const month = (useLocal ? d.getMonth() : d.getUTCMonth()) + 1;
+  const day = useLocal ? d.getDate() : d.getUTCDate();
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function formatTimeInputValue(iso: string, useLocal: boolean): string {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "";
+  const hours = useLocal ? d.getHours() : d.getUTCHours();
+  const minutes = useLocal ? d.getMinutes() : d.getUTCMinutes();
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
 type EventFieldName =
@@ -212,39 +254,97 @@ export function CreateEventForm({
   defaultContactEmail,
   defaultContactPhone,
 }: CreateEventFormProps) {
-  const router = useRouter();
+  return (
+    <EventForm
+      mode="create"
+      defaultOrganizerName={defaultOrganizerName}
+      defaultContactEmail={defaultContactEmail}
+      defaultContactPhone={defaultContactPhone}
+    />
+  );
+}
 
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState("");
-  const [description, setDescription] = useState("");
-  const [date, setDate] = useState("");
-  const [startTime, setStartTime] = useState("10:00");
-  const [endTime, setEndTime] = useState("17:00");
-  const [isOnline, setIsOnline] = useState(false);
-  const [venue, setVenue] = useState("");
-  const [organizerName, setOrganizerName] = useState(defaultOrganizerName);
-  const [contactEmail, setContactEmail] = useState(defaultContactEmail);
-  const [contactPhone, setContactPhone] = useState(defaultContactPhone);
-  const [promoVideoUrl, setPromoVideoUrl] = useState("");
+export function EventForm({
+  mode = "create",
+  initialEvent,
+  defaultOrganizerName,
+  defaultContactEmail,
+  defaultContactPhone,
+}: EventFormProps) {
+  const router = useRouter();
+  const isEdit = mode === "edit" && Boolean(initialEvent);
+
+  const [name, setName] = useState(initialEvent?.name ?? "");
+  const [category, setCategory] = useState(initialEvent?.category ?? "");
+  const [description, setDescription] = useState(
+    initialEvent?.description ?? ""
+  );
+  const [date, setDate] = useState(
+    initialEvent ? formatDateInputValue(initialEvent.startTimeIso, false) : ""
+  );
+  const [startTime, setStartTime] = useState(
+    initialEvent
+      ? formatTimeInputValue(initialEvent.startTimeIso, false)
+      : "10:00"
+  );
+  const [endTime, setEndTime] = useState(
+    initialEvent
+      ? formatTimeInputValue(initialEvent.endTimeIso, false)
+      : "17:00"
+  );
+  const [isOnline, setIsOnline] = useState(initialEvent?.isOnline ?? false);
+  const [venue, setVenue] = useState(initialEvent?.venue ?? "");
+  const [organizerName, setOrganizerName] = useState(
+    initialEvent?.organizerName ?? defaultOrganizerName
+  );
+  const [contactEmail, setContactEmail] = useState(
+    initialEvent?.contactEmail ?? defaultContactEmail
+  );
+  const [contactPhone, setContactPhone] = useState(
+    initialEvent?.contactPhone ?? defaultContactPhone
+  );
+  const [promoVideoUrl, setPromoVideoUrl] = useState(
+    initialEvent?.promoVideoUrl ?? ""
+  );
 
   const [bannerFile, setBannerFile] = useState<File | null>(null);
-  const [bannerPreviewUrl, setBannerPreviewUrl] = useState<string | null>(null);
+  const [bannerPreviewUrl, setBannerPreviewUrl] = useState<string | null>(
+    initialEvent?.bannerUrl ?? null
+  );
+  const [removeExistingBanner, setRemoveExistingBanner] = useState(false);
+
   const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(
+    initialEvent?.logoUrl ?? null
+  );
+  const [removeExistingLogo, setRemoveExistingLogo] = useState(false);
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const scheduleTouchedRef = useRef(false);
+
+  // Align pre-filled UTC schedule strings to the organizer's local timezone after hydration.
+  useEffect(() => {
+    if (!isEdit || !initialEvent || scheduleTouchedRef.current) return;
+    setDate(formatDateInputValue(initialEvent.startTimeIso, true));
+    setStartTime(formatTimeInputValue(initialEvent.startTimeIso, true));
+    setEndTime(formatTimeInputValue(initialEvent.endTimeIso, true));
+  }, [isEdit, initialEvent]);
 
   useEffect(() => {
     return () => {
-      if (bannerPreviewUrl) URL.revokeObjectURL(bannerPreviewUrl);
+      if (bannerPreviewUrl?.startsWith("blob:")) {
+        URL.revokeObjectURL(bannerPreviewUrl);
+      }
     };
   }, [bannerPreviewUrl]);
 
   useEffect(() => {
     return () => {
-      if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
+      if (logoPreviewUrl?.startsWith("blob:")) {
+        URL.revokeObjectURL(logoPreviewUrl);
+      }
     };
   }, [logoPreviewUrl]);
 
@@ -258,31 +358,47 @@ export function CreateEventForm({
   }
 
   function handleSelectBanner(file: File) {
-    if (bannerPreviewUrl) URL.revokeObjectURL(bannerPreviewUrl);
+    if (bannerPreviewUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(bannerPreviewUrl);
+    }
     clearFieldError("banner");
     setBannerFile(file);
+    setRemoveExistingBanner(false);
     setBannerPreviewUrl(URL.createObjectURL(file));
   }
 
   function handleRemoveBanner() {
-    if (bannerPreviewUrl) URL.revokeObjectURL(bannerPreviewUrl);
+    if (bannerPreviewUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(bannerPreviewUrl);
+    }
     clearFieldError("banner");
     setBannerFile(null);
     setBannerPreviewUrl(null);
+    if (isEdit && initialEvent?.bannerUrl) {
+      setRemoveExistingBanner(true);
+    }
   }
 
   function handleSelectLogo(file: File) {
-    if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
+    if (logoPreviewUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(logoPreviewUrl);
+    }
     clearFieldError("logo");
     setLogoFile(file);
+    setRemoveExistingLogo(false);
     setLogoPreviewUrl(URL.createObjectURL(file));
   }
 
   function handleRemoveLogo() {
-    if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
+    if (logoPreviewUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(logoPreviewUrl);
+    }
     clearFieldError("logo");
     setLogoFile(null);
     setLogoPreviewUrl(null);
+    if (isEdit && initialEvent?.logoUrl) {
+      setRemoveExistingLogo(true);
+    }
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -346,13 +462,20 @@ export function CreateEventForm({
       }
       if (bannerFile) {
         formData.append("banner", bannerFile);
-      }
-      if (logoFile) {
-        formData.append("logo", logoFile);
+      } else if (isEdit && removeExistingBanner) {
+        formData.append("removeBanner", "true");
       }
 
-      const response = await fetch("/api/events", {
-        method: "POST",
+      if (logoFile) {
+        formData.append("logo", logoFile);
+      } else if (isEdit && removeExistingLogo) {
+        formData.append("removeLogo", "true");
+      }
+
+      const targetUrl =
+        isEdit && initialEvent ? `/api/events/${initialEvent.id}` : "/api/events";
+      const response = await fetch(targetUrl, {
+        method: isEdit ? "PUT" : "POST",
         body: formData,
       });
 
@@ -373,41 +496,59 @@ export function CreateEventForm({
           setFieldErrors(nextErrors);
         }
         setServerError(
-          data.error ?? "Unable to create event. Please verify your inputs."
+          data.error ??
+            (isEdit
+              ? "Unable to update event details. Please verify your inputs."
+              : "Unable to create event. Please verify your inputs.")
         );
         return;
       }
 
-      toast.success(`"${data.event.name}" created!`, {
-        description: "Redirecting to your new event workspace.",
-      });
+      toast.success(
+        isEdit ? `"${data.event.name}" updated!` : `"${data.event.name}" created!`,
+        {
+          description: isEdit
+            ? "Your event changes have been saved."
+            : "Redirecting to your new event workspace.",
+        }
+      );
 
       router.push(`/dashboard/events/${data.event.id}`);
       router.refresh();
     } catch {
-      setServerError("Network error while creating event. Please try again.");
+      setServerError(
+        isEdit
+          ? "Network error while saving event changes. Please try again."
+          : "Network error while creating event. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
   }
+
+  const cancelHref =
+    isEdit && initialEvent
+      ? `/dashboard/events/${initialEvent.id}`
+      : "/dashboard";
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link
-            href="/dashboard"
+            href={cancelHref}
             className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="size-3.5" />
-            Back to Dashboard
+            {isEdit ? "Back to Event Dashboard" : "Back to Dashboard"}
           </Link>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Create New Event
+            {isEdit ? "Edit Event Details" : "Create New Event"}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Fill in your event details below. Events start as a draft so you can
-            customize your landing page and registration form before publishing.
+            {isEdit
+              ? "Update your event schedule, venue, contact details, or branding assets."
+              : "Fill in your event details below. Events start as a draft so you can customize your landing page and registration form before publishing."}
           </p>
         </div>
       </div>
@@ -415,7 +556,9 @@ export function CreateEventForm({
       {serverError && (
         <Alert variant="destructive">
           <AlertCircle className="size-4" />
-          <AlertTitle>Unable to create event</AlertTitle>
+          <AlertTitle>
+            {isEdit ? "Unable to update event" : "Unable to create event"}
+          </AlertTitle>
           <AlertDescription>{serverError}</AlertDescription>
         </Alert>
       )}
@@ -548,6 +691,7 @@ export function CreateEventForm({
                 type="date"
                 value={date}
                 onChange={(e) => {
+                  scheduleTouchedRef.current = true;
                   setDate(e.target.value);
                   clearFieldError("date");
                 }}
@@ -571,6 +715,7 @@ export function CreateEventForm({
                 type="time"
                 value={startTime}
                 onChange={(e) => {
+                  scheduleTouchedRef.current = true;
                   setStartTime(e.target.value);
                   clearFieldError("startTime");
                   clearFieldError("endTime");
@@ -595,6 +740,7 @@ export function CreateEventForm({
                 type="time"
                 value={endTime}
                 onChange={(e) => {
+                  scheduleTouchedRef.current = true;
                   setEndTime(e.target.value);
                   clearFieldError("endTime");
                 }}
@@ -857,7 +1003,7 @@ export function CreateEventForm({
       {/* Form Actions */}
       <div className="flex flex-col-reverse gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-end">
         <Link
-          href="/dashboard"
+          href={cancelHref}
           className={cn(
             buttonVariants({ variant: "outline", size: "lg" }),
             "w-full sm:w-auto"
@@ -874,8 +1020,10 @@ export function CreateEventForm({
           {isSubmitting ? (
             <>
               <Loader2 className="size-4 animate-spin" />
-              Creating Event...
+              {isEdit ? "Saving Changes..." : "Creating Event..."}
             </>
+          ) : isEdit ? (
+            "Save Changes"
           ) : (
             "Create Event"
           )}

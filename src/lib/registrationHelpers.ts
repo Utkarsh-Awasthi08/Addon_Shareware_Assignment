@@ -167,3 +167,27 @@ export function parseStoredFormEntries(
         : String(val ?? ""),
   }));
 }
+
+export function extractStoredFormValues(
+  rawFormData: unknown
+): Record<string, unknown> {
+  if (!rawFormData || typeof rawFormData !== "object") {
+    return {};
+  }
+
+  const record = rawFormData as Record<string, unknown>;
+  if (
+    "values" in record &&
+    record.values &&
+    typeof record.values === "object" &&
+    !Array.isArray(record.values)
+  ) {
+    return record.values as Record<string, unknown>;
+  }
+
+  const result: Record<string, unknown> = {};
+  for (const entry of parseStoredFormEntries(rawFormData)) {
+    result[entry.name] = entry.value;
+  }
+  return result;
+}

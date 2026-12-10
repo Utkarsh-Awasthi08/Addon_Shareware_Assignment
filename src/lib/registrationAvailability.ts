@@ -89,7 +89,9 @@ export function computeRegistrationAvailability(
 
   let closedReason: RegistrationClosedReason | null = null;
 
-  if (event.status === "CLOSED" || event.status === "CANCELLED") {
+  if (event.status === "CANCELLED") {
+    closedReason = "EVENT_CANCELLED";
+  } else if (event.status === "CLOSED") {
     closedReason = "CLOSED_BY_ORGANIZER";
   } else if (startDate && now.getTime() < startDate.getTime()) {
     closedReason = "NOT_STARTED";

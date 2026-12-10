@@ -2,6 +2,7 @@
 
 import {
   ArrowRight,
+  Ban,
   Calendar,
   CheckCircle2,
   Clock,
@@ -694,11 +695,13 @@ export function EventLandingPageRenderer({
   };
 
   const isClassic = config.template === "classic";
+  const isCancelled = event.status === "CANCELLED";
   const fontClass = getFontClass(config.theme.fontFamily);
   const bannerImage = config.hero.bannerUrl || event.bannerUrl;
   const enabledSections = config.sections.filter((s) => s.enabled);
 
   function handlePrimaryCta() {
+    if (isCancelled) return;
     if (onCtaClick) {
       onCtaClick();
       return;
@@ -715,6 +718,21 @@ export function EventLandingPageRenderer({
         color: palette.text,
       }}
     >
+      {isCancelled && (
+        <div
+          role="alert"
+          className="border-b border-red-500/30 bg-red-600 px-4 py-3 text-center text-white"
+        >
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-2 text-sm font-semibold">
+            <Ban className="size-4 shrink-0" />
+            <span>This event has been cancelled</span>
+            <span className="font-normal text-white/90">
+              — New registrations are no longer being accepted.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Hero Section */}
       {isClassic ? (
         <header
@@ -809,14 +827,22 @@ export function EventLandingPageRenderer({
                 <button
                   type="button"
                   onClick={handlePrimaryCta}
-                  className="inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold shadow-sm transition-transform hover:opacity-95 active:scale-[0.99]"
+                  disabled={isCancelled}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold shadow-sm transition-transform",
+                    isCancelled
+                      ? "cursor-not-allowed opacity-60"
+                      : "hover:opacity-95 active:scale-[0.99]"
+                  )}
                   style={{
                     backgroundColor: palette.primary,
                     color: palette.primaryText,
                   }}
                 >
-                  {config.hero.ctaText || "Register Now"}
-                  <ArrowRight className="size-4" />
+                  {isCancelled
+                    ? "Event Cancelled"
+                    : config.hero.ctaText || "Register Now"}
+                  {!isCancelled && <ArrowRight className="size-4" />}
                 </button>
               </div>
             </div>
@@ -955,14 +981,22 @@ export function EventLandingPageRenderer({
                 <button
                   type="button"
                   onClick={handlePrimaryCta}
-                  className="inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold shadow-lg transition-transform hover:opacity-95 active:scale-[0.99]"
+                  disabled={isCancelled}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold shadow-lg transition-transform",
+                    isCancelled
+                      ? "cursor-not-allowed opacity-60"
+                      : "hover:opacity-95 active:scale-[0.99]"
+                  )}
                   style={{
                     backgroundColor: palette.primary,
                     color: palette.primaryText,
                   }}
                 >
-                  {config.hero.ctaText || "Register Now"}
-                  <ArrowRight className="size-4" />
+                  {isCancelled
+                    ? "Event Cancelled"
+                    : config.hero.ctaText || "Register Now"}
+                  {!isCancelled && <ArrowRight className="size-4" />}
                 </button>
               </div>
             </div>

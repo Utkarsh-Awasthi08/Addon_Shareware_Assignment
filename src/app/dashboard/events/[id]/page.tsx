@@ -6,23 +6,25 @@ import {
   ArrowLeft,
   ArrowRight,
   Calendar,
-  Clock,
   ClipboardList,
+  Clock,
   ExternalLink,
   Globe,
   LayoutTemplate,
   Link2,
   Mail,
   MapPin,
+  Pencil,
   Phone,
   Ticket,
   User,
-  Users,
   Video,
 } from "lucide-react";
+import { EventAnalyticsSection } from "@/components/events/EventAnalyticsSection";
+import { EventLifecycleActions } from "@/components/events/EventLifecycleActions";
+import { ParticipantsManager } from "@/components/events/ParticipantsManager";
 import { PublishingPanel } from "@/components/events/PublishingPanel";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -33,23 +35,46 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireAuthenticatedOrg } from "@/lib/auth";
+import { getEventStatsAndParticipants } from "@/lib/event-management";
 import { getEventWithOwnershipCheck } from "@/lib/events";
 import { cn } from "cn";
 
 export const metadata: Metadata = {
-  title: "Event Workspace",
-  description: "View your event details and manage event modules.",
+  title: "Event Management Dashboard",
+  description:
+    "Manage event publishing, analytics, participants, CSV exports, and configuration.",
 };
 
-const UPCOMING_WORKSPACE_MODULES = [
-  {
-    title: "Participants & Management",
-    moduleLabel: "Modules 7–9",
-    description:
-      "Publish your live link, inspect attendee submissions, filter registrations, and export CSVs.",
-    icon: Users,
+type EventStatusValue = "DRAFT" | "PUBLISHED" | "CLOSED" | "CANCELLED";
+
+const STATUS_META: Record<
+  EventStatusValue,
+  { label: string; subtitle: string; badgeClass: string }
+> = {
+  PUBLISHED: {
+    label: "Published",
+    subtitle: "Live & accepting registrations",
+    badgeClass:
+      "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   },
-];
+  CLOSED: {
+    label: "Closed",
+    subtitle: "Public page visible (registrations closed)",
+    badgeClass:
+      "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  },
+  CANCELLED: {
+    label: "Cancelled",
+    subtitle: "Cancelled (registrations disabled)",
+    badgeClass:
+      "border-destructive/30 bg-destructive/10 text-destructive dark:text-red-400",
+  },
+  DRAFT: {
+    label: "Draft",
+    subtitle: "Draft (hidden from public)",
+    badgeClass: "border-border bg-secondary text-secondary-foreground",
+  },
+};
 
 function formatDate(date: Date): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -81,11 +106,13 @@ async function EventWorkspaceContent({
   }
 
   const event = result.event;
+  const participantsData = await getEventStatsAndParticipants(event, {});
+  const statusMeta = STATUS_META[event.status];
 
   return (
     <div className="space-y-6">
-      {/* Header Navigation & Title */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      {/* Top Header & Event Actions */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-2">
           <Link
             href="/dashboard"
@@ -99,62 +126,64 @@ async function EventWorkspaceContent({
             <h2 className="text-2xl font-semibold tracking-tight text-foreground">
               {event.name}
             </h2>
-            <Badge variant="secondary">{event.status}</Badge>
+            <Badge
+              variant="outline"
+              className={cn("font-semibold", statusMeta.badgeClass)}
+            >
+              {statusMeta.label}
+            </Badge>
             <Badge variant="outline">{event.category}</Badge>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Link2 className="size-3.5 shrink-0" />
-            <span className="font-mono">{`/event/${event.slug}`}</span>
-            <span>
-              {event.status === "PUBLISHED"
-                ? "· Live & accepting registrations"
-                : event.status === "CLOSED"
-                  ? "· Public page visible (registrations closed)"
-                  : "· Draft (hidden from public)"}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="size-3.5 shrink-0" />
+              <time
+                dateTime={event.startTime.toISOString()}
+                suppressHydrationWarning
+              >
+                {formatDate(event.startTime)} ·{" "}
+                {formatTimeRange(event.startTime, event.endTime)}
+              </time>
+            </span>
+
+            <span className="inline-flex items-center gap-1.5">
+              <Link2 className="size-3.5 shrink-0" />
+              <span className="font-mono">{`/event/${event.slug}`}</span>
+              <span>· {statusMeta.subtitle}</span>
             </span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start">
-          <Link
-            href="/dashboard/events/new"
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            Create Another Event
-          </Link>
-          <Link
-            href={`/dashboard/events/${event.id}/tickets`}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "gap-1.5"
-            )}
-          >
-            <Ticket className="size-4" />
-            Tickets &amp; Capacity
-          </Link>
-          <Link
-            href={`/dashboard/events/${event.id}/form-builder`}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "gap-1.5"
-            )}
-          >
-            <ClipboardList className="size-4" />
-            Form Builder
-          </Link>
-          <Link
-            href={`/dashboard/events/${event.id}/builder`}
-            className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}
-          >
-            <LayoutTemplate className="size-4" />
-            Open Landing Page Builder
-          </Link>
-        </div>
+        <EventLifecycleActions
+          eventId={event.id}
+          eventName={event.name}
+          status={event.status}
+          registrationsCount={event._count.registrations}
+        />
       </div>
+
+      {/* Per-Event Analytics & Category Breakdown */}
+      <EventAnalyticsSection
+        eventId={event.id}
+        eventStatus={event.status}
+        stats={participantsData.stats}
+      />
+
+      {/* Participant Management, Filters & CSV Export */}
+      <ParticipantsManager
+        eventId={event.id}
+        eventSlug={event.slug}
+        categories={event.ticketCategories.map((cat) => ({
+          id: cat.id,
+          name: cat.name,
+        }))}
+        initialData={participantsData}
+      />
 
       {/* Publishing & Public Link Control Panel */}
       <PublishingPanel
+        key={`${event.status}:${event.slug}`}
         eventId={event.id}
         initialStatus={event.status}
         initialSlug={event.slug}
@@ -304,25 +333,17 @@ async function EventWorkspaceContent({
                 </p>
               )}
             </div>
-
-            <Separator />
-
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Registrations</span>
-              <span className="font-semibold tabular-nums">
-                {event._count.registrations}
-              </span>
-            </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Upcoming Modules Workspace Placeholders */}
+      {/* Configuration Shortcuts */}
       <Card>
         <CardHeader className="border-b pb-4">
           <CardTitle>Event Configuration Workspace</CardTitle>
           <CardDescription>
-            Next steps to customize and launch your event page.
+            Customize event details, landing page, dynamic registration form,
+            and free ticket capacities.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 pt-5 sm:grid-cols-2">
@@ -435,32 +456,31 @@ async function EventWorkspaceContent({
             <ArrowRight className="mt-1 size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
           </Link>
 
-          {UPCOMING_WORKSPACE_MODULES.map((mod) => {
-            const Icon = mod.icon;
-            return (
-              <div
-                key={mod.title}
-                className="flex items-start gap-3 rounded-xl border border-dashed bg-muted/20 p-4"
-              >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Icon className="size-4" />
-                </div>
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      {mod.title}
-                    </h3>
-                    <Badge variant="outline" className="text-[11px]">
-                      {mod.moduleLabel}
-                    </Badge>
-                  </div>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    {mod.description}
-                  </p>
-                </div>
+          <Link
+            href={`/dashboard/events/${event.id}/edit`}
+            className="group flex items-start justify-between gap-3 rounded-xl border border-primary/25 bg-primary/[0.03] p-4 transition-colors hover:border-primary/50 hover:bg-primary/[0.06]"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Pencil className="size-4" />
               </div>
-            );
-          })}
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Edit Event Details
+                  </h3>
+                  <Badge variant="outline" className="text-[11px]">
+                    Basic Info
+                  </Badge>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Update event name, description, schedule, venue or meeting
+                  link, contact info, and media uploads.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="mt-1 size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+          </Link>
         </CardContent>
       </Card>
     </div>
@@ -477,11 +497,13 @@ export default function EventWorkspacePage({
       fallback={
         <div className="space-y-6">
           <Skeleton className="h-20 w-80 rounded-xl" />
-          <Skeleton className="h-52 w-full rounded-xl" />
-          <div className="grid gap-6 lg:grid-cols-3">
-            <Skeleton className="h-60 rounded-xl lg:col-span-2" />
-            <Skeleton className="h-60 rounded-xl" />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
           </div>
+          <Skeleton className="h-64 w-full rounded-xl" />
+          <Skeleton className="h-52 w-full rounded-xl" />
         </div>
       }
     >

@@ -160,8 +160,8 @@ export function buildEventDateTimes(
 export const EVENT_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const updateEventStatusSchema = z.object({
-  status: z.enum(["PUBLISHED", "DRAFT", "CLOSED"], {
-    error: "Status must be PUBLISHED, DRAFT, or CLOSED",
+  status: z.enum(["PUBLISHED", "DRAFT", "CLOSED", "CANCELLED"], {
+    error: "Status must be PUBLISHED, DRAFT, CLOSED, or CANCELLED",
   }),
   slug: z
     .string()

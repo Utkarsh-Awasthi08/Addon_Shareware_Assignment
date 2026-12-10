@@ -119,8 +119,8 @@ export async function getEventWithOwnershipCheck(
 }
 
 /**
- * Fetches a publicly visible event (PUBLISHED or CLOSED) by its unique slug.
- * Excludes DRAFT/CANCELLED events and never selects private organization fields.
+ * Fetches a publicly visible event (PUBLISHED, CLOSED, or CANCELLED) by its unique slug.
+ * Excludes DRAFT events and never selects private organization fields.
  */
 export const getPublicEventBySlug = cache(async (slug: string) => {
   if (typeof slug !== "string") {
@@ -136,7 +136,12 @@ export const getPublicEventBySlug = cache(async (slug: string) => {
     select: PUBLIC_EVENT_SELECT,
   });
 
-  if (!event || (event.status !== "PUBLISHED" && event.status !== "CLOSED")) {
+  if (
+    !event ||
+    (event.status !== "PUBLISHED" &&
+      event.status !== "CLOSED" &&
+      event.status !== "CANCELLED")
+  ) {
     return null;
   }
 

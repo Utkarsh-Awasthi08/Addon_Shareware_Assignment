@@ -3,7 +3,8 @@ export type RegistrationClosedReason =
   | "ENDED"
   | "EVENT_FULL"
   | "ALL_CATEGORIES_FULL"
-  | "CLOSED_BY_ORGANIZER";
+  | "CLOSED_BY_ORGANIZER"
+  | "EVENT_CANCELLED";
 
 export interface TicketCategoryItem {
   id: string;

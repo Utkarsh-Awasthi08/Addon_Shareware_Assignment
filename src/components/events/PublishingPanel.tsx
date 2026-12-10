@@ -67,7 +67,8 @@ function getStatusDisplay(status: EventStatusValue): {
     case "CANCELLED":
       return {
         label: "Cancelled",
-        description: "This event is cancelled and hidden from public access.",
+        description:
+          "This event is cancelled. Its public page shows a cancellation notice with registrations disabled.",
         badgeClass:
           "border-destructive/30 bg-destructive/10 text-destructive dark:text-red-400",
       };
@@ -109,7 +110,8 @@ export function PublishingPanel({
       : fallbackOrigin;
   const publicPath = `/event/${slug}`;
   const fullPublicUrl = `${origin.replace(/\/$/, "")}${publicPath}`;
-  const isPubliclyVisible = status === "PUBLISHED" || status === "CLOSED";
+  const isPubliclyVisible =
+    status === "PUBLISHED" || status === "CLOSED" || status === "CANCELLED";
   const statusMeta = getStatusDisplay(status);
   const slugChanged = slugDraft.trim().toLowerCase() !== slug;
 
@@ -317,6 +319,24 @@ export function PublishingPanel({
                 Unpublish
               </Button>
             </>
+          )}
+
+          {status === "CANCELLED" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => updateStatus("DRAFT")}
+              disabled={isUpdatingStatus || isUpdatingSlug}
+              className="gap-1.5"
+            >
+              {isUpdatingStatus ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <EyeOff className="size-4" />
+              )}
+              Restore to Draft
+            </Button>
           )}
         </div>
       </CardHeader>

@@ -1,6 +1,16 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { requireApiOrg } from "@/lib/auth";
-import { getEventWithOwnershipCheck } from "@/lib/events";
+import { prisma } from "@/lib/db";
+import {
+  parseEventRequest,
+  processEventMediaUploads,
+} from "@/lib/event-request";
+import { EVENT_DETAIL_SELECT, getEventWithOwnershipCheck } from "@/lib/events";
+import { storageProvider } from "@/lib/storage";
+import {
+  buildEventDateTimes,
+  createEventSchema,
+} from "@/lib/validations/event";
 
 export async function GET(
   _request: Request,
@@ -35,6 +45,193 @@ export async function GET(
     console.error("Event fetch error:", error);
     return NextResponse.json(
       { error: "Unable to load event details. Please try again." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { org, errorResponse } = await requireApiOrg();
+  if (errorResponse) {
+    return errorResponse;
+  }
+
+  const { id } = await context.params;
+  if (!id || id.length > 64) {
+    return NextResponse.json({ error: "Event not found." }, { status: 404 });
+  }
+
+  try {
+    const result = await getEventWithOwnershipCheck(id, org.id);
+
+    if (result.status === "not_found") {
+      return NextResponse.json({ error: "Event not found." }, { status: 404 });
+    }
+
+    if (result.status === "forbidden" || !result.event) {
+      return NextResponse.json(
+        { error: "You do not have permission to modify this event." },
+        { status: 403 }
+      );
+    }
+
+    let payload: Awaited<ReturnType<typeof parseEventRequest>>;
+    try {
+      payload = await parseEventRequest(request);
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid request payload." },
+        { status: 400 }
+      );
+    }
+
+    const parsed = createEventSchema.safeParse(payload.fields);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: "Please fix the highlighted event details.",
+          fieldErrors: parsed.error.flatten().fieldErrors,
+        },
+        { status: 400 }
+      );
+    }
+
+    const mediaResult = await processEventMediaUploads(
+      payload.bannerFile,
+      payload.logoFile
+    );
+    if (!mediaResult.ok) {
+      return mediaResult.errorResponse;
+    }
+
+    const existingEvent = result.event;
+
+    let nextBannerUrl = existingEvent.bannerUrl;
+    if (mediaResult.bannerUrl) {
+      nextBannerUrl = mediaResult.bannerUrl;
+    } else if (payload.removeBanner) {
+      nextBannerUrl = null;
+    } else if (payload.explicitBannerUrl !== undefined) {
+      nextBannerUrl = payload.explicitBannerUrl;
+    }
+
+    let nextLogoUrl = existingEvent.logoUrl;
+    if (mediaResult.logoUrl) {
+      nextLogoUrl = mediaResult.logoUrl;
+    } else if (payload.removeLogo) {
+      nextLogoUrl = null;
+    } else if (payload.explicitLogoUrl !== undefined) {
+      nextLogoUrl = payload.explicitLogoUrl;
+    }
+
+    const data = parsed.data;
+    const { date, startTime, endTime } = buildEventDateTimes(
+      data.date,
+      data.startTime,
+      data.endTime,
+      data.timezoneOffsetMinutes
+    );
+
+    try {
+      const updated = await prisma.event.update({
+        where: { id: existingEvent.id },
+        data: {
+          name: data.name,
+          description: data.description,
+          category: data.category,
+          date,
+          startTime,
+          endTime,
+          isOnline: data.isOnline,
+          venue: data.venue,
+          organizerName: data.organizerName,
+          contactEmail: data.contactEmail,
+          contactPhone: data.contactPhone ?? null,
+          bannerUrl: nextBannerUrl,
+          logoUrl: nextLogoUrl,
+          promoVideoUrl: data.promoVideoUrl ?? null,
+        },
+        select: EVENT_DETAIL_SELECT,
+      });
+
+      if (
+        existingEvent.bannerUrl &&
+        existingEvent.bannerUrl !== nextBannerUrl
+      ) {
+        await storageProvider.deleteFile(existingEvent.bannerUrl);
+      }
+      if (existingEvent.logoUrl && existingEvent.logoUrl !== nextLogoUrl) {
+        await storageProvider.deleteFile(existingEvent.logoUrl);
+      }
+
+      return NextResponse.json({ event: updated });
+    } catch (updateError) {
+      if (mediaResult.bannerUrl) {
+        await storageProvider.deleteFile(mediaResult.bannerUrl);
+      }
+      if (mediaResult.logoUrl) {
+        await storageProvider.deleteFile(mediaResult.logoUrl);
+      }
+      throw updateError;
+    }
+  } catch (error) {
+    console.error("Event update error:", error);
+    return NextResponse.json(
+      { error: "Unable to update event details. Please try again." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { org, errorResponse } = await requireApiOrg();
+  if (errorResponse) {
+    return errorResponse;
+  }
+
+  const { id } = await context.params;
+  if (!id || id.length > 64) {
+    return NextResponse.json({ error: "Event not found." }, { status: 404 });
+  }
+
+  try {
+    const result = await getEventWithOwnershipCheck(id, org.id);
+
+    if (result.status === "not_found") {
+      return NextResponse.json({ error: "Event not found." }, { status: 404 });
+    }
+
+    if (result.status === "forbidden" || !result.event) {
+      return NextResponse.json(
+        { error: "You do not have permission to delete this event." },
+        { status: 403 }
+      );
+    }
+
+    await prisma.event.delete({
+      where: { id: result.event.id },
+    });
+
+    await Promise.allSettled([
+      result.event.bannerUrl
+        ? storageProvider.deleteFile(result.event.bannerUrl)
+        : Promise.resolve(),
+      result.event.logoUrl
+        ? storageProvider.deleteFile(result.event.logoUrl)
+        : Promise.resolve(),
+    ]);
+
+    return NextResponse.json({ deleted: true, id: result.event.id });
+  } catch (error) {
+    console.error("Event deletion error:", error);
+    return NextResponse.json(
+      { error: "Unable to delete event. Please try again." },
       { status: 500 }
     );
   }

@@ -78,6 +78,11 @@ function ClosedRegistrationNotice({
     description =
       "This event has reached full capacity and is no longer accepting new registrations.";
     icon = <Users className="size-5" />;
+  } else if (reason === "EVENT_CANCELLED") {
+    title = "This event has been cancelled";
+    description =
+      "The organizer has cancelled this event and disabled registrations.";
+    icon = <AlertCircle className="size-5 text-destructive" />;
   } else if (reason === "CLOSED_BY_ORGANIZER") {
     title = "Registrations have closed";
     description = "The organizer has closed registrations for this event.";

@@ -9,9 +9,11 @@ import {
   ExternalLink,
   Globe,
   HelpCircle,
+  Image as ImageIcon,
   Mail,
   MapPin,
   Phone,
+  PlayCircle,
   Sparkles,
   User,
 } from "lucide-react";
@@ -23,6 +25,7 @@ import {
 } from "@/components/ui/accordion";
 import { DynamicRegistrationForm } from "@/components/forms/DynamicRegistrationForm";
 import { createDefaultFormFields } from "@/lib/form-defaults";
+import { getVideoEmbedInfo } from "@/lib/video-embed";
 import { cn } from "cn";
 import type { FormFieldConfig, RegistrationFormData } from "@/types/form";
 import type {
@@ -30,6 +33,7 @@ import type {
   LandingPageEventContext,
   LandingPageFontFamily,
   LandingPageSection,
+  LandingPageTemplate,
 } from "@/types/landing-page";
 import type { RegistrationAvailability } from "@/types/tickets";
 
@@ -117,13 +121,13 @@ interface SurfacePalette {
 function SectionHeading({
   title,
   palette,
-  isClassic,
+  template,
 }: {
   title: string;
   palette: SurfacePalette;
-  isClassic: boolean;
+  template: LandingPageTemplate;
 }) {
-  if (isClassic) {
+  if (template === "classic") {
     return (
       <div className="mb-6 flex items-center gap-3">
         <span
@@ -136,6 +140,27 @@ function SectionHeading({
         >
           {title}
         </h2>
+      </div>
+    );
+  }
+
+  if (template === "minimal") {
+    return (
+      <div className="mb-6 flex items-center gap-4">
+        <span
+          className="h-px flex-1"
+          style={{ backgroundColor: palette.cardBorder }}
+        />
+        <h2
+          className="text-center text-lg font-semibold uppercase tracking-[0.14em] sm:text-xl"
+          style={{ color: palette.text }}
+        >
+          {title}
+        </h2>
+        <span
+          className="h-px flex-1"
+          style={{ backgroundColor: palette.cardBorder }}
+        />
       </div>
     );
   }
@@ -160,12 +185,12 @@ function RenderSection({
   section,
   event,
   palette,
-  isClassic,
+  template,
 }: {
   section: LandingPageSection;
   event: LandingPageEventContext;
   palette: SurfacePalette;
-  isClassic: boolean;
+  template: LandingPageTemplate;
 }) {
   const cardStyle: React.CSSProperties = {
     backgroundColor: palette.cardBg,
@@ -179,7 +204,7 @@ function RenderSection({
           <SectionHeading
             title={section.title}
             palette={palette}
-            isClassic={isClassic}
+            template={template}
           />
           <div className="rounded-2xl border p-6 sm:p-8" style={cardStyle}>
             {section.data.description && (
@@ -228,7 +253,7 @@ function RenderSection({
           <SectionHeading
             title={section.title}
             palette={palette}
-            isClassic={isClassic}
+            template={template}
           />
           {section.data.items.length === 0 ? (
             <p className="text-sm" style={{ color: palette.muted }}>
@@ -281,7 +306,7 @@ function RenderSection({
           <SectionHeading
             title={section.title}
             palette={palette}
-            isClassic={isClassic}
+            template={template}
           />
           {section.data.items.length === 0 ? (
             <p className="text-sm" style={{ color: palette.muted }}>
@@ -353,7 +378,7 @@ function RenderSection({
           <SectionHeading
             title={section.title}
             palette={palette}
-            isClassic={isClassic}
+            template={template}
           />
           {section.data.items.length === 0 ? (
             <p className="text-sm" style={{ color: palette.muted }}>
@@ -434,7 +459,7 @@ function RenderSection({
           <SectionHeading
             title={section.title}
             palette={palette}
-            isClassic={isClassic}
+            template={template}
           />
           <div
             className="flex flex-col justify-between gap-5 rounded-2xl border p-6 sm:flex-row sm:items-center"
@@ -506,7 +531,7 @@ function RenderSection({
           <SectionHeading
             title={section.title}
             palette={palette}
-            isClassic={isClassic}
+            template={template}
           />
           {section.data.items.length === 0 ? (
             <p className="text-sm" style={{ color: palette.muted }}>
@@ -558,7 +583,7 @@ function RenderSection({
           <SectionHeading
             title={section.title}
             palette={palette}
-            isClassic={isClassic}
+            template={template}
           />
           <div className="rounded-2xl border p-6" style={cardStyle}>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -694,11 +719,15 @@ export function EventLandingPageRenderer({
     primaryBorder: `${config.theme.primaryColor}40`,
   };
 
-  const isClassic = config.template === "classic";
+  const template = config.template;
+  const isClassic = template === "classic";
+  const isMinimal = template === "minimal";
   const isCancelled = event.status === "CANCELLED";
   const fontClass = getFontClass(config.theme.fontFamily);
   const bannerImage = config.hero.bannerUrl || event.bannerUrl;
   const enabledSections = config.sections.filter((s) => s.enabled);
+  const videoEmbed = getVideoEmbedInfo(event.promoVideoUrl);
+  const galleryUrls = event.galleryUrls ?? [];
 
   function handlePrimaryCta() {
     if (isCancelled) return;
@@ -734,7 +763,117 @@ export function EventLandingPageRenderer({
       )}
 
       {/* Hero Section */}
-      {isClassic ? (
+      {isMinimal ? (
+        <header
+          className="border-b px-5 py-12 sm:px-8 sm:py-16"
+          style={{ borderColor: palette.cardBorder }}
+        >
+          <div className="mx-auto max-w-4xl space-y-6 text-center">
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              {event.logoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={event.logoUrl}
+                  alt={`${event.organizerName} logo`}
+                  className="size-8 rounded-full border object-cover"
+                  style={{ borderColor: palette.cardBorder }}
+                />
+              )}
+              <span
+                className="rounded-full border px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider"
+                style={{
+                  borderColor: palette.primaryBorder,
+                  color: palette.primary,
+                }}
+              >
+                {event.category}
+              </span>
+              <span className="text-xs font-medium" style={{ color: palette.muted }}>
+                · {event.organizerName}
+              </span>
+            </div>
+
+            <h1
+              className="text-3xl font-semibold tracking-tight sm:text-5xl"
+              style={{ color: palette.text }}
+            >
+              {config.hero.heading || event.name}
+            </h1>
+
+            {config.hero.subheading && (
+              <p
+                className="mx-auto max-w-2xl text-base leading-relaxed sm:text-lg"
+                style={{ color: palette.muted }}
+              >
+                {config.hero.subheading}
+              </p>
+            )}
+
+            <div
+              className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium sm:text-sm"
+              style={{ color: palette.muted }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="size-4" style={{ color: palette.primary }} />
+                <time dateTime={event.startTime} suppressHydrationWarning>
+                  {formatHeroDate(event.startTime)}
+                </time>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="size-4" style={{ color: palette.primary }} />
+                <time dateTime={event.startTime} suppressHydrationWarning>
+                  {formatHeroTimeRange(event.startTime, event.endTime)}
+                </time>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                {event.isOnline ? (
+                  <Globe className="size-4" style={{ color: palette.primary }} />
+                ) : (
+                  <MapPin className="size-4" style={{ color: palette.primary }} />
+                )}
+                {event.isOnline ? "Online Event" : event.venue}
+              </span>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={handlePrimaryCta}
+                disabled={isCancelled}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-full px-7 py-3 text-sm font-semibold transition-transform",
+                  isCancelled
+                    ? "cursor-not-allowed opacity-60"
+                    : "hover:opacity-90 active:scale-[0.99]"
+                )}
+                style={{
+                  backgroundColor: palette.primary,
+                  color: palette.primaryText,
+                }}
+              >
+                {isCancelled
+                  ? "Event Cancelled"
+                  : config.hero.ctaText || "Register Now"}
+                {!isCancelled && <ArrowRight className="size-4" />}
+              </button>
+            </div>
+
+            {bannerImage && (
+              <div
+                className="mt-6 overflow-hidden rounded-2xl border"
+                style={{ borderColor: palette.cardBorder }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={bannerImage}
+                  alt={`${config.hero.heading || event.name} banner`}
+                  className="aspect-[21/9] w-full object-cover"
+                />
+              </div>
+            )}
+          </div>
+        </header>
+      ) : isClassic ? (
         <header
           className="border-b px-5 py-10 sm:px-8 sm:py-14"
           style={{ borderColor: palette.cardBorder }}
@@ -1027,9 +1166,113 @@ export function EventLandingPageRenderer({
               section={section}
               event={event}
               palette={palette}
-              isClassic={isClassic}
+              template={template}
             />
           ))
+        )}
+
+        {/* Promotional Video & Gallery Showcase (Module 3 Bonus) */}
+        {videoEmbed && (
+          <section className="space-y-6">
+            <SectionHeading
+              title="Promotional Video"
+              palette={palette}
+              template={template}
+            />
+            {videoEmbed.type === "iframe" ? (
+              <div
+                className="overflow-hidden rounded-2xl border shadow-xs"
+                style={{
+                  borderColor: palette.cardBorder,
+                  backgroundColor: palette.cardBg,
+                }}
+              >
+                <div className="aspect-video w-full bg-black">
+                  <iframe
+                    src={videoEmbed.embedUrl}
+                    title={`${event.name} promotional video`}
+                    className="size-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
+            ) : (
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-5"
+                style={{
+                  borderColor: palette.cardBorder,
+                  backgroundColor: palette.cardBg,
+                }}
+              >
+                <div className="flex items-center gap-3">
+                  <PlayCircle
+                    className="size-6 shrink-0"
+                    style={{ color: palette.primary }}
+                  />
+                  <div>
+                    <p
+                      className="text-sm font-semibold"
+                      style={{ color: palette.text }}
+                    >
+                      Watch Event Promo Video
+                    </p>
+                    <p
+                      className="max-w-md truncate text-xs"
+                      style={{ color: palette.muted }}
+                    >
+                      {videoEmbed.sourceUrl}
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={videoEmbed.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
+                  style={{
+                    backgroundColor: palette.primary,
+                    color: palette.primaryText,
+                  }}
+                >
+                  Open Video
+                  <ExternalLink className="size-3.5" />
+                </a>
+              </div>
+            )}
+          </section>
+        )}
+
+        {galleryUrls.length > 0 && (
+          <section className="space-y-6">
+            <SectionHeading
+              title="Event Gallery"
+              palette={palette}
+              template={template}
+            />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {galleryUrls.map((url, idx) => (
+                <div
+                  key={`${url}-${idx}`}
+                  className="group relative aspect-[4/3] overflow-hidden rounded-2xl border shadow-xs"
+                  style={{
+                    borderColor: palette.cardBorder,
+                    backgroundColor: palette.cardBg,
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={`${event.name} gallery photo ${idx + 1}`}
+                    className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <span className="sr-only">
+                    <ImageIcon className="size-4" />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         {/* Registration Section (#register) */}
@@ -1063,6 +1306,7 @@ export function EventLandingPageRenderer({
               </div>
 
               <DynamicRegistrationForm
+                eventSlug={event.slug}
                 fields={resolvedFormFields}
                 availability={availability}
                 onSubmit={onRegisterSubmit}

@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import {
   MAX_BANNER_SIZE_BYTES,
+  MAX_GALLERY_FILES,
   MAX_LOGO_SIZE_BYTES,
 } from "@/lib/constants/upload";
 import { storageProvider, StorageValidationError } from "@/lib/storage";
@@ -11,10 +12,13 @@ export interface ParsedEventPayload {
   fields: Record<string, unknown>;
   bannerFile: File | null;
   logoFile: File | null;
+  galleryFiles: File[];
   removeBanner: boolean;
   removeLogo: boolean;
   explicitBannerUrl?: string | null;
   explicitLogoUrl?: string | null;
+  retainedGalleryUrls?: string[];
+  explicitGalleryUrls?: string[];
 }
 
 function isSafeMediaUrl(value: unknown): value is string | null {
@@ -23,7 +27,7 @@ function isSafeMediaUrl(value: unknown): value is string | null {
   const trimmed = value.trim();
   if (!trimmed) return true;
   if (trimmed.startsWith("/api/uploads/") || trimmed.startsWith("/uploads/")) {
-    return true;
+    return !trimmed.includes("..");
   }
   try {
     const parsed = new URL(trimmed);
@@ -31,6 +35,15 @@ function isSafeMediaUrl(value: unknown): value is string | null {
   } catch {
     return false;
   }
+}
+
+function parseSafeGalleryUrlArray(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  return raw
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0 && isSafeMediaUrl(item))
+    .slice(0, MAX_GALLERY_FILES);
 }
 
 export async function parseEventRequest(
@@ -43,6 +56,20 @@ export async function parseEventRequest(
     const bannerEntry = formData.get("banner");
     const logoEntry = formData.get("logo");
     const offsetRaw = formData.get("timezoneOffsetMinutes");
+
+    const galleryFiles = formData
+      .getAll("gallery")
+      .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+
+    let retainedGalleryUrls: string[] | undefined;
+    const retainedRaw = formData.get("existingGalleryUrls");
+    if (typeof retainedRaw === "string" && retainedRaw.trim()) {
+      try {
+        retainedGalleryUrls = parseSafeGalleryUrlArray(JSON.parse(retainedRaw));
+      } catch {
+        retainedGalleryUrls = undefined;
+      }
+    }
 
     return {
       fields: {
@@ -69,21 +96,30 @@ export async function parseEventRequest(
           : null,
       logoFile:
         logoEntry instanceof File && logoEntry.size > 0 ? logoEntry : null,
+      galleryFiles,
       removeBanner: formData.get("removeBanner") === "true",
       removeLogo: formData.get("removeLogo") === "true",
+      retainedGalleryUrls,
     };
   }
 
   const body = (await request.json()) as Record<string, unknown>;
   const hasBannerUrl = Object.prototype.hasOwnProperty.call(body, "bannerUrl");
   const hasLogoUrl = Object.prototype.hasOwnProperty.call(body, "logoUrl");
+  const hasGalleryUrls = Object.prototype.hasOwnProperty.call(
+    body,
+    "galleryUrls"
+  );
 
   return {
     fields: body,
     bannerFile: null,
     logoFile: null,
-    removeBanner: body.removeBanner === true || (hasBannerUrl && body.bannerUrl === null),
-    removeLogo: body.removeLogo === true || (hasLogoUrl && body.logoUrl === null),
+    galleryFiles: [],
+    removeBanner:
+      body.removeBanner === true || (hasBannerUrl && body.bannerUrl === null),
+    removeLogo:
+      body.removeLogo === true || (hasLogoUrl && body.logoUrl === null),
     explicitBannerUrl:
       hasBannerUrl && isSafeMediaUrl(body.bannerUrl)
         ? typeof body.bannerUrl === "string"
@@ -96,18 +132,54 @@ export async function parseEventRequest(
           ? body.logoUrl.trim() || null
           : null
         : undefined,
+    explicitGalleryUrls: hasGalleryUrls
+      ? parseSafeGalleryUrlArray(body.galleryUrls)
+      : undefined,
   };
 }
 
 export async function processEventMediaUploads(
   bannerFile: File | null,
-  logoFile: File | null
+  logoFile: File | null,
+  galleryFiles: File[] = [],
+  existingGalleryCount = 0
 ): Promise<
-  | { ok: true; bannerUrl: string | null; logoUrl: string | null }
+  | {
+      ok: true;
+      bannerUrl: string | null;
+      logoUrl: string | null;
+      galleryUrls: string[];
+    }
   | { ok: false; errorResponse: NextResponse }
 > {
+  if (existingGalleryCount + galleryFiles.length > MAX_GALLERY_FILES) {
+    return {
+      ok: false,
+      errorResponse: NextResponse.json(
+        {
+          error: `You can attach up to ${MAX_GALLERY_FILES} gallery images per event.`,
+          fieldErrors: {
+            gallery: [
+              `You can attach up to ${MAX_GALLERY_FILES} gallery images per event.`,
+            ],
+          },
+        },
+        { status: 400 }
+      ),
+    };
+  }
+
   let bannerUrl: string | null = null;
   let logoUrl: string | null = null;
+  const galleryUrls: string[] = [];
+
+  async function cleanupUploaded() {
+    await Promise.allSettled([
+      bannerUrl ? storageProvider.deleteFile(bannerUrl) : Promise.resolve(),
+      logoUrl ? storageProvider.deleteFile(logoUrl) : Promise.resolve(),
+      ...galleryUrls.map((url) => storageProvider.deleteFile(url)),
+    ]);
+  }
 
   if (bannerFile) {
     try {
@@ -137,9 +209,7 @@ export async function processEventMediaUploads(
         maxSizeBytes: MAX_LOGO_SIZE_BYTES,
       });
     } catch (error) {
-      if (bannerUrl) {
-        await storageProvider.deleteFile(bannerUrl);
-      }
+      await cleanupUploaded();
       if (error instanceof StorageValidationError) {
         return {
           ok: false,
@@ -156,5 +226,29 @@ export async function processEventMediaUploads(
     }
   }
 
-  return { ok: true, bannerUrl, logoUrl };
+  for (const file of galleryFiles) {
+    try {
+      const savedUrl = await storageProvider.saveFile(file, "events", {
+        maxSizeBytes: MAX_BANNER_SIZE_BYTES,
+      });
+      galleryUrls.push(savedUrl);
+    } catch (error) {
+      await cleanupUploaded();
+      if (error instanceof StorageValidationError) {
+        return {
+          ok: false,
+          errorResponse: NextResponse.json(
+            {
+              error: error.message,
+              fieldErrors: { gallery: [error.message] },
+            },
+            { status: 400 }
+          ),
+        };
+      }
+      throw error;
+    }
+  }
+
+  return { ok: true, bannerUrl, logoUrl, galleryUrls };
 }

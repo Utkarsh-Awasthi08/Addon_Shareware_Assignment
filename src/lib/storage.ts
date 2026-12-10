@@ -3,12 +3,12 @@ import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
-  ALLOWED_LOGO_MIME_TYPES,
+  ALLOWED_IMAGE_MIME_TYPES,
   MAX_LOGO_SIZE_BYTES,
-  type AllowedLogoMimeType,
+  type AllowedDocumentMimeType,
 } from "@/lib/constants/upload";
 
-export type UploadFolder = "logos" | "events";
+export type UploadFolder = "logos" | "events" | "registrations";
 
 export class StorageValidationError extends Error {
   constructor(message: string) {
@@ -19,6 +19,7 @@ export class StorageValidationError extends Error {
 
 export interface SaveFileOptions {
   maxSizeBytes?: number;
+  allowedMimeTypes?: readonly AllowedDocumentMimeType[];
 }
 
 export interface StorageProvider {
@@ -30,17 +31,22 @@ export interface StorageProvider {
   deleteFile(publicUrl: string): Promise<void>;
 }
 
-const MIME_EXTENSION_MAP: Record<AllowedLogoMimeType, string> = {
+const MIME_EXTENSION_MAP: Record<AllowedDocumentMimeType, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
   "image/webp": "webp",
+  "application/pdf": "pdf",
 };
 
-function hasValidImageMagicBytes(
+function hasValidFileMagicBytes(
   buffer: Buffer,
-  mimeType: AllowedLogoMimeType
+  mimeType: AllowedDocumentMimeType
 ): boolean {
   if (buffer.length < 12) return false;
+
+  if (mimeType === "application/pdf") {
+    return buffer.subarray(0, 4).toString("ascii") === "%PDF";
+  }
 
   if (mimeType === "image/png") {
     return (
@@ -78,32 +84,35 @@ class LocalStorageProvider implements StorageProvider {
     options?: SaveFileOptions
   ): Promise<string> {
     const maxSizeBytes = options?.maxSizeBytes ?? MAX_LOGO_SIZE_BYTES;
+    const allowedMimeTypes: readonly AllowedDocumentMimeType[] =
+      options?.allowedMimeTypes ?? ALLOWED_IMAGE_MIME_TYPES;
 
-    if (
-      !ALLOWED_LOGO_MIME_TYPES.includes(file.type as AllowedLogoMimeType)
-    ) {
+    if (!allowedMimeTypes.includes(file.type as AllowedDocumentMimeType)) {
+      const supportsPdf = allowedMimeTypes.includes("application/pdf");
       throw new StorageValidationError(
-        "Unsupported image format. Please upload a PNG, JPG, or WebP image."
+        supportsPdf
+          ? "Unsupported file format. Please upload a PDF, PNG, JPG, or WebP file."
+          : "Unsupported image format. Please upload a PNG, JPG, or WebP image."
       );
     }
 
     if (file.size === 0) {
-      throw new StorageValidationError("Uploaded image file is empty.");
+      throw new StorageValidationError("Uploaded file is empty.");
     }
 
     if (file.size > maxSizeBytes) {
       const maxMb = Math.round(maxSizeBytes / (1024 * 1024));
       throw new StorageValidationError(
-        `Image file size must be ${maxMb} MB or smaller.`
+        `File size must be ${maxMb} MB or smaller.`
       );
     }
 
-    const mimeType = file.type as AllowedLogoMimeType;
+    const mimeType = file.type as AllowedDocumentMimeType;
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    if (!hasValidImageMagicBytes(buffer, mimeType)) {
+    if (!hasValidFileMagicBytes(buffer, mimeType)) {
       throw new StorageValidationError(
-        "File content does not match a valid PNG, JPG, or WebP image."
+        "File content does not match the selected file format."
       );
     }
 

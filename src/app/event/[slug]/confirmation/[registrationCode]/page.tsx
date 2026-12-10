@@ -27,9 +27,15 @@ async function ConfirmationContent({
     notFound();
   }
 
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+  ).replace(/\/$/, "");
+  const confirmationUrl = `${appUrl}/event/${registration.event.slug}/confirmation/${registration.registrationCode}`;
+
   const qrPayload = JSON.stringify({
     registrationCode: registration.registrationCode,
     eventSlug: registration.event.slug,
+    confirmationUrl,
   });
 
   const qrDataUrl = await QRCode.toDataURL(qrPayload, {

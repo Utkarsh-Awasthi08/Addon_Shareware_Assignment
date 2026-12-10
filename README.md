@@ -51,6 +51,11 @@ Full-stack multi-tenant event management and free registration platform built wi
   - Added `/api/admin/overview`, `/api/admin/organizations` (+ `PATCH .../status`), and `/api/admin/events` (+ `PATCH .../takedown`)
   - Enforced organization deactivation across login/dashboard sessions and event takedowns across `/event/[slug]`, `/api/public/events/[slug]`, and `/api/public/events/[slug]/register`
   - Built `/admin/login` and `/admin` Platform Admin Panel with platform KPIs, searchable Organizations & All Events tables, `AlertDialog` activation/deactivation confirmations, and takedown reason dialogs
+- **Bonus Features Across Modules 3, 4, 5, 8 & 9** (Completed)
+  - **Module 3:** Added `Event.galleryUrls`, multi-photo gallery uploader in Create/Edit Event forms, and public **Event Gallery** + embedded YouTube/Vimeo **Promotional Video** player on `/event/[slug]`
+  - **Module 4:** Added `minimal` 3rd landing page layout template (`modern`, `classic`, `minimal`) and HTML5 drag-and-drop section reordering with grip handles in `/dashboard/events/[id]/builder`
+  - **Module 5:** Added `file` registration field type (`POST /api/public/uploads` supporting PDF/PNG/JPG/WebP up to 5 MB), custom text (`minLength`/`maxLength`) and number (`min`/`max`) validation rules enforced client- and server-side, and clickable file links in Participant Details
+  - **Module 8 & 9:** Encoded both `registrationCode` and `confirmationUrl` into the downloadable QR ticket pass, and upgraded the dashboard **Registrations Over Time** trend chart to `recharts` with responsive tooltips
 
 ---
 

@@ -289,6 +289,32 @@ async function EventWorkspaceContent({
                 </div>
               </>
             )}
+
+            {event.galleryUrls.length > 0 && (
+              <>
+                <Separator />
+                <div className="space-y-2">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Event Gallery ({event.galleryUrls.length})
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    {event.galleryUrls.map((url, idx) => (
+                      <div
+                        key={url}
+                        className="aspect-[4/3] overflow-hidden rounded-lg border bg-muted"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={url}
+                          alt={`${event.name} gallery ${idx + 1}`}
+                          className="size-full object-cover"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 

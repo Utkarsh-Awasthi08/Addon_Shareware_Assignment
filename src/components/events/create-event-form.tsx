@@ -42,6 +42,7 @@ import { EVENT_CATEGORIES } from "@/lib/constants/event";
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   MAX_BANNER_SIZE_BYTES,
+  MAX_GALLERY_FILES,
   MAX_LOGO_SIZE_BYTES,
   type AllowedImageMimeType,
 } from "@/lib/constants/upload";
@@ -62,6 +63,7 @@ export interface EditableEventInitialValues {
   contactPhone: string;
   bannerUrl: string | null;
   logoUrl: string | null;
+  galleryUrls?: string[];
   promoVideoUrl: string;
   status?: "DRAFT" | "PUBLISHED" | "CLOSED" | "CANCELLED";
   hasCustomLandingPage?: boolean;
@@ -111,7 +113,8 @@ type EventFieldName =
   | "contactPhone"
   | "promoVideoUrl"
   | "banner"
-  | "logo";
+  | "logo"
+  | "gallery";
 
 type FieldErrors = Partial<Record<EventFieldName, string>>;
 
@@ -322,6 +325,17 @@ export function EventForm({
   );
   const [removeExistingLogo, setRemoveExistingLogo] = useState(false);
 
+  const [galleryItems, setGalleryItems] = useState<
+    Array<{ id: string; url: string; file?: File; isExisting: boolean }>
+  >(() =>
+    (initialEvent?.galleryUrls ?? []).map((url, idx) => ({
+      id: `existing-${idx}-${url.slice(-10)}`,
+      url,
+      isExisting: true,
+    }))
+  );
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -350,6 +364,89 @@ export function EventForm({
       }
     };
   }, [logoPreviewUrl]);
+
+  useEffect(() => {
+    return () => {
+      galleryItems.forEach((item) => {
+        if (item.url.startsWith("blob:")) {
+          URL.revokeObjectURL(item.url);
+        }
+      });
+    };
+    // Cleanup any remaining object URLs on unmount only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function handleSelectGalleryFiles(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const selected = Array.from(event.target.files ?? []);
+    if (selected.length === 0) return;
+
+    clearFieldError("gallery");
+
+    if (galleryItems.length + selected.length > MAX_GALLERY_FILES) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        gallery: `You can upload up to ${MAX_GALLERY_FILES} gallery images.`,
+      }));
+      event.target.value = "";
+      return;
+    }
+
+    const nextItems: Array<{
+      id: string;
+      url: string;
+      file: File;
+      isExisting: boolean;
+    }> = [];
+
+    for (const chosen of selected) {
+      if (
+        !ALLOWED_IMAGE_MIME_TYPES.includes(chosen.type as AllowedImageMimeType)
+      ) {
+        setFieldErrors((prev) => ({
+          ...prev,
+          gallery: "Gallery images must be PNG, JPG, or WebP.",
+        }));
+        nextItems.forEach((n) => URL.revokeObjectURL(n.url));
+        event.target.value = "";
+        return;
+      }
+
+      if (chosen.size > MAX_BANNER_SIZE_BYTES) {
+        const maxMb = Math.round(MAX_BANNER_SIZE_BYTES / (1024 * 1024));
+        setFieldErrors((prev) => ({
+          ...prev,
+          gallery: `Each gallery image must be ${maxMb} MB or smaller.`,
+        }));
+        nextItems.forEach((n) => URL.revokeObjectURL(n.url));
+        event.target.value = "";
+        return;
+      }
+
+      nextItems.push({
+        id: `new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        url: URL.createObjectURL(chosen),
+        file: chosen,
+        isExisting: false,
+      });
+    }
+
+    setGalleryItems((prev) => [...prev, ...nextItems]);
+    event.target.value = "";
+  }
+
+  function handleRemoveGalleryItem(id: string) {
+    clearFieldError("gallery");
+    setGalleryItems((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target?.url.startsWith("blob:")) {
+        URL.revokeObjectURL(target.url);
+      }
+      return prev.filter((item) => item.id !== id);
+    });
+  }
 
   function clearFieldError(field: EventFieldName) {
     setFieldErrors((prev) => {
@@ -474,6 +571,21 @@ export function EventForm({
       } else if (isEdit && removeExistingLogo) {
         formData.append("removeLogo", "true");
       }
+
+      if (isEdit) {
+        const keptExistingUrls = galleryItems
+          .filter((item) => item.isExisting)
+          .map((item) => item.url);
+        formData.append(
+          "existingGalleryUrls",
+          JSON.stringify(keptExistingUrls)
+        );
+      }
+      galleryItems.forEach((item) => {
+        if (item.file) {
+          formData.append("gallery", item.file);
+        }
+      });
 
       const targetUrl =
         isEdit && initialEvent ? `/api/events/${initialEvent.id}` : "/api/events";
@@ -986,6 +1098,82 @@ export function EventForm({
                 }
               />
             </div>
+          </div>
+
+          {/* Multiple Event Gallery Images */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <Label htmlFor="gallery">
+                  Event Gallery Images{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (Optional · up to {MAX_GALLERY_FILES})
+                  </span>
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Showcase highlights, past photos, or venue shots on your
+                  event page.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={
+                  isSubmitting || galleryItems.length >= MAX_GALLERY_FILES
+                }
+                onClick={() => galleryInputRef.current?.click()}
+                className="gap-1.5"
+              >
+                <ImagePlus className="size-3.5" />
+                Add Gallery Photos
+              </Button>
+            </div>
+
+            <input
+              ref={galleryInputRef}
+              id="gallery"
+              name="gallery"
+              type="file"
+              multiple
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              onChange={handleSelectGalleryFiles}
+              disabled={isSubmitting}
+            />
+
+            {galleryItems.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 rounded-xl border bg-muted/20 p-3 sm:grid-cols-4">
+                {galleryItems.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="group relative aspect-[4/3] overflow-hidden rounded-lg border bg-background"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={item.url}
+                      alt={`Gallery preview ${idx + 1}`}
+                      className="size-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveGalleryItem(item.id)}
+                      disabled={isSubmitting}
+                      aria-label={`Remove gallery image ${idx + 1}`}
+                      className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-destructive"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {fieldErrors.gallery && (
+              <p className="text-xs font-medium text-destructive">
+                {fieldErrors.gallery}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">

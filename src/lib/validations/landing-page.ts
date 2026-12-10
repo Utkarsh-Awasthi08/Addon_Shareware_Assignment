@@ -175,7 +175,7 @@ export const landingPageSectionSchema = z.discriminatedUnion("type", [
 ]);
 
 export const landingPageConfigSchema = z.object({
-  template: z.enum(["modern", "classic"]),
+  template: z.enum(["modern", "classic", "minimal"]),
   theme: z.object({
     primaryColor: z
       .string()

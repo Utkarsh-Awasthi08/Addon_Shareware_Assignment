@@ -46,6 +46,7 @@ async function EditEventPageContent({
         contactPhone: event.contactPhone ?? "",
         bannerUrl: event.bannerUrl,
         logoUrl: event.logoUrl,
+        galleryUrls: event.galleryUrls ?? [],
         promoVideoUrl: event.promoVideoUrl ?? "",
         status: event.status,
         hasCustomLandingPage: Boolean(event.landingPageConfig),

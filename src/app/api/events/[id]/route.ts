@@ -100,15 +100,27 @@ export async function PUT(
       );
     }
 
+    const existingEvent = result.event;
+    const retainedExistingGallery =
+      payload.retainedGalleryUrls ??
+      payload.explicitGalleryUrls ??
+      existingEvent.galleryUrls ??
+      [];
+
     const mediaResult = await processEventMediaUploads(
       payload.bannerFile,
-      payload.logoFile
+      payload.logoFile,
+      payload.galleryFiles,
+      retainedExistingGallery.length
     );
     if (!mediaResult.ok) {
       return mediaResult.errorResponse;
     }
 
-    const existingEvent = result.event;
+    const nextGalleryUrls = [
+      ...retainedExistingGallery,
+      ...mediaResult.galleryUrls,
+    ];
 
     let nextBannerUrl = existingEvent.bannerUrl;
     if (mediaResult.bannerUrl) {
@@ -153,6 +165,7 @@ export async function PUT(
           contactPhone: data.contactPhone ?? null,
           bannerUrl: nextBannerUrl,
           logoUrl: nextLogoUrl,
+          galleryUrls: nextGalleryUrls,
           promoVideoUrl: data.promoVideoUrl ?? null,
         },
         select: EVENT_DETAIL_SELECT,
@@ -168,6 +181,15 @@ export async function PUT(
         await storageProvider.deleteFile(existingEvent.logoUrl);
       }
 
+      const removedGalleryUrls = (existingEvent.galleryUrls ?? []).filter(
+        (url) => !nextGalleryUrls.includes(url)
+      );
+      if (removedGalleryUrls.length > 0) {
+        await Promise.allSettled(
+          removedGalleryUrls.map((url) => storageProvider.deleteFile(url))
+        );
+      }
+
       revalidatePath("/dashboard");
       revalidatePath(`/dashboard/events/${updated.id}`);
       revalidatePath(`/event/${updated.slug}`);
@@ -180,6 +202,9 @@ export async function PUT(
       if (mediaResult.logoUrl) {
         await storageProvider.deleteFile(mediaResult.logoUrl);
       }
+      await Promise.allSettled(
+        mediaResult.galleryUrls.map((url) => storageProvider.deleteFile(url))
+      );
       throw updateError;
     }
   } catch (error) {
@@ -219,6 +244,29 @@ export async function DELETE(
       );
     }
 
+    const registrationFilesToDelete: string[] = [];
+    const registrations = await prisma.registration.findMany({
+      where: { eventId: result.event.id },
+      select: { formData: true },
+    });
+    for (const reg of registrations) {
+      if (reg.formData && typeof reg.formData === "object") {
+        const record = reg.formData as {
+          values?: Record<string, unknown>;
+        };
+        if (record.values && typeof record.values === "object") {
+          for (const val of Object.values(record.values)) {
+            if (
+              typeof val === "string" &&
+              val.startsWith("/api/uploads/registrations/")
+            ) {
+              registrationFilesToDelete.push(val);
+            }
+          }
+        }
+      }
+    }
+
     await prisma.event.delete({
       where: { id: result.event.id },
     });
@@ -230,6 +278,12 @@ export async function DELETE(
       result.event.logoUrl
         ? storageProvider.deleteFile(result.event.logoUrl)
         : Promise.resolve(),
+      ...(result.event.galleryUrls ?? []).map((url) =>
+        storageProvider.deleteFile(url)
+      ),
+      ...registrationFilesToDelete.map((url) =>
+        storageProvider.deleteFile(url)
+      ),
     ]);
 
     revalidatePath("/dashboard");

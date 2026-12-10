@@ -31,6 +31,7 @@ const SHARED_EVENT_FIELDS = {
   contactPhone: true,
   bannerUrl: true,
   logoUrl: true,
+  galleryUrls: true,
   promoVideoUrl: true,
   landingPageConfig: true,
   formFields: true,
@@ -169,6 +170,7 @@ export function serializeEventForLandingPage(
     contactPhone: event.contactPhone,
     bannerUrl: event.bannerUrl,
     logoUrl: event.logoUrl,
+    galleryUrls: event.galleryUrls ?? [],
     promoVideoUrl: event.promoVideoUrl,
     status: event.status,
   };

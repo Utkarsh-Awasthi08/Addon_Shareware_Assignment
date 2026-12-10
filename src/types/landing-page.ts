@@ -1,4 +1,4 @@
-export type LandingPageTemplate = "modern" | "classic";
+export type LandingPageTemplate = "modern" | "classic" | "minimal";
 export type LandingPageFontFamily = "sans" | "serif" | "mono";
 
 export type LandingPageSectionType =
@@ -161,6 +161,7 @@ export interface LandingPageEventContext {
   contactPhone: string | null;
   bannerUrl: string | null;
   logoUrl: string | null;
+  galleryUrls: string[];
   promoVideoUrl: string | null;
   status: "DRAFT" | "PUBLISHED" | "CLOSED" | "CANCELLED";
 }

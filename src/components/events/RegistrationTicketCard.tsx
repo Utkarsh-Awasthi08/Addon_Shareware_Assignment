@@ -10,6 +10,8 @@ import {
   Clock,
   Copy,
   Download,
+  ExternalLink,
+  FileText,
   Globe,
   Mail,
   MapPin,
@@ -419,19 +421,41 @@ export function RegistrationTicketCard({
             </p>
           ) : (
             <dl className="grid gap-4 sm:grid-cols-2">
-              {data.entries.map((entry) => (
-                <div
-                  key={entry.fieldId}
-                  className="space-y-1 rounded-lg border bg-muted/20 p-3.5"
-                >
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    {entry.label}
-                  </dt>
-                  <dd className="break-words text-sm font-medium text-foreground">
-                    {formatEntryValue(entry.value)}
-                  </dd>
-                </div>
-              ))}
+              {data.entries.map((entry) => {
+                const isUploadedFile =
+                  (entry.type === "file" ||
+                    (typeof entry.value === "string" &&
+                      entry.value.startsWith("/api/uploads/registrations/"))) &&
+                  typeof entry.value === "string" &&
+                  entry.value.trim().length > 0;
+
+                return (
+                  <div
+                    key={entry.fieldId}
+                    className="space-y-1 rounded-lg border bg-muted/20 p-3.5"
+                  >
+                    <dt className="text-xs font-medium text-muted-foreground">
+                      {entry.label}
+                    </dt>
+                    <dd className="break-words text-sm font-medium text-foreground">
+                      {isUploadedFile ? (
+                        <a
+                          href={entry.value as string}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-primary underline underline-offset-4 hover:opacity-85"
+                        >
+                          <FileText className="size-3.5" />
+                          View / Download File
+                          <ExternalLink className="size-3.5" />
+                        </a>
+                      ) : (
+                        formatEntryValue(entry.value)
+                      )}
+                    </dd>
+                  </div>
+                );
+              })}
             </dl>
           )}
         </CardContent>

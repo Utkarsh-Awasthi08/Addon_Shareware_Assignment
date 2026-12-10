@@ -61,13 +61,18 @@ export async function POST(request: NextRequest) {
 
   const mediaResult = await processEventMediaUploads(
     payload.bannerFile,
-    payload.logoFile
+    payload.logoFile,
+    payload.galleryFiles
   );
   if (!mediaResult.ok) {
     return mediaResult.errorResponse;
   }
 
-  const { bannerUrl, logoUrl } = mediaResult;
+  const { bannerUrl, logoUrl, galleryUrls } = mediaResult;
+  const finalGalleryUrls =
+    galleryUrls.length > 0
+      ? galleryUrls
+      : payload.explicitGalleryUrls ?? [];
 
   const data = parsed.data;
   const { date, startTime, endTime } = buildEventDateTimes(
@@ -99,6 +104,7 @@ export async function POST(request: NextRequest) {
             contactPhone: data.contactPhone ?? null,
             bannerUrl,
             logoUrl,
+            galleryUrls: finalGalleryUrls,
             promoVideoUrl: data.promoVideoUrl ?? null,
             status: "DRAFT",
           },
@@ -123,6 +129,9 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (bannerUrl) await storageProvider.deleteFile(bannerUrl);
     if (logoUrl) await storageProvider.deleteFile(logoUrl);
+    await Promise.allSettled(
+      galleryUrls.map((url) => storageProvider.deleteFile(url))
+    );
 
     console.error("Event creation error:", error);
     return NextResponse.json(

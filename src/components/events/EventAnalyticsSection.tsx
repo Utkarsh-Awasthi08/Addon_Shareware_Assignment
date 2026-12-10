@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   BarChart3,
@@ -8,6 +9,15 @@ import {
   Ticket,
   Users,
 } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -17,6 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "cn";
 import type { EventParticipantsStats } from "@/types/event-management";
 import type { RegistrationClosedReason } from "@/types/tickets";
@@ -26,6 +37,8 @@ interface EventAnalyticsSectionProps {
   eventStatus: "DRAFT" | "PUBLISHED" | "CLOSED" | "CANCELLED";
   stats: EventParticipantsStats;
 }
+
+const emptySubscribe = () => () => {};
 
 function getRegistrationHealthLabel(
   eventStatus: "DRAFT" | "PUBLISHED" | "CLOSED" | "CANCELLED",
@@ -88,16 +101,22 @@ export function EventAnalyticsSection({
   eventStatus,
   stats,
 }: EventAnalyticsSectionProps) {
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
   const health = getRegistrationHealthLabel(
     eventStatus,
     stats.isRegistrationOpen,
     stats.closedReason
   );
 
-  const maxDailyCount = stats.registrationsOverTime.reduce(
-    (max, item) => (item.count > max ? item.count : max),
-    1
-  );
+  const chartData = stats.registrationsOverTime.slice(-14).map((point) => ({
+    ...point,
+    label: formatShortChartDate(point.date),
+  }));
 
   return (
     <section aria-label="Event Analytics" className="space-y-4">
@@ -190,7 +209,7 @@ export function EventAnalyticsSection({
         </Card>
       </div>
 
-      {/* Category Breakdown + Registrations Over Time */}
+      {/* Category Breakdown + Recharts Registrations Over Time */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
@@ -288,7 +307,7 @@ export function EventAnalyticsSection({
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-5">
-            {stats.registrationsOverTime.length === 0 ? (
+            {chartData.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-muted/20 px-4 py-8 text-center">
                 <BarChart3 className="mb-2 size-6 text-muted-foreground" />
                 <p className="text-sm font-medium text-foreground">
@@ -299,36 +318,65 @@ export function EventAnalyticsSection({
                   registering.
                 </p>
               </div>
+            ) : !isClient ? (
+              <Skeleton className="h-56 w-full rounded-lg" />
             ) : (
-              <div className="overflow-x-auto pb-1">
-                <div className="flex min-w-full items-end gap-2.5 pt-4">
-                  {stats.registrationsOverTime.slice(-14).map((point) => {
-                    const heightPct = Math.max(
-                      10,
-                      Math.round((point.count / maxDailyCount) * 100)
-                    );
-                    return (
-                      <div
-                        key={point.date}
-                        className="flex min-w-[2.75rem] flex-1 flex-col items-center gap-1.5"
-                        title={`${point.date}: ${point.count} ${point.count === 1 ? "registration" : "registrations"}`}
-                      >
-                        <span className="text-[11px] font-semibold tabular-nums text-foreground">
-                          {point.count}
-                        </span>
-                        <div className="flex h-28 w-full max-w-9 items-end justify-center rounded-md bg-muted/40 p-1">
-                          <div
-                            className="w-full rounded-sm bg-primary transition-all"
-                            style={{ height: `${heightPct}%` }}
-                          />
-                        </div>
-                        <span className="whitespace-nowrap text-[10px] text-muted-foreground">
-                          {formatShortChartDate(point.date)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={chartData}
+                    margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      className="stroke-border"
+                    />
+                    <XAxis
+                      dataKey="label"
+                      tickLine={false}
+                      axisLine={false}
+                      fontSize={12}
+                      className="fill-muted-foreground"
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tickLine={false}
+                      axisLine={false}
+                      fontSize={12}
+                      className="fill-muted-foreground"
+                    />
+                    <Tooltip
+                      cursor={{ fill: "rgba(120, 120, 128, 0.08)" }}
+                      contentStyle={{
+                        borderRadius: "0.75rem",
+                        border: "1px solid var(--border)",
+                        backgroundColor: "var(--popover)",
+                        color: "var(--popover-foreground)",
+                        fontSize: "12px",
+                      }}
+                      formatter={(value) => [
+                        `${value ?? 0} ${value === 1 ? "registration" : "registrations"}`,
+                        "Sign-ups",
+                      ]}
+                      labelFormatter={(label, payload) => {
+                        const iso = (
+                          payload?.[0]?.payload as
+                            | { date?: string }
+                            | undefined
+                        )?.date;
+                        return iso ? `${label} (${iso})` : String(label);
+                      }}
+                    />
+                    <Bar
+                      dataKey="count"
+                      name="Registrations"
+                      fill="var(--primary)"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={42}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
             )}
           </CardContent>

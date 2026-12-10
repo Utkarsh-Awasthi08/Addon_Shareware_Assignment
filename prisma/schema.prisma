@@ -60,6 +60,7 @@ model Event {
   contactPhone          String?
   bannerUrl             String?
   logoUrl               String?
+  galleryUrls           String[]    @default([])
   promoVideoUrl         String?
   landingPageConfig     Json?
   formFields            Json?

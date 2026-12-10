@@ -12,6 +12,7 @@ import {
   ChevronUp,
   Eye,
   EyeOff,
+  GripVertical,
   Loader2,
   Monitor,
   Palette,
@@ -114,6 +115,8 @@ export function LandingPageBuilder({
 
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   const hasUnsavedChanges = JSON.stringify(config) !== savedSnapshot;
 
@@ -127,16 +130,27 @@ export function LandingPageBuilder({
     toast.success(`Added "${SECTION_TYPE_META[type].label}" section`);
   }
 
-  function moveSection(index: number, direction: -1 | 1) {
-    const target = index + direction;
-    if (target < 0 || target >= config.sections.length) return;
+  function reorderSection(fromIndex: number, toIndex: number) {
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= config.sections.length ||
+      toIndex >= config.sections.length
+    ) {
+      return;
+    }
 
     setConfig((prev) => {
       const next = [...prev.sections];
-      const [moved] = next.splice(index, 1);
-      next.splice(target, 0, moved);
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
       return { ...prev, sections: next };
     });
+  }
+
+  function moveSection(index: number, direction: -1 | 1) {
+    reorderSection(index, index + direction);
   }
 
   function removeSection(id: string) {
@@ -354,12 +368,56 @@ export function LandingPageBuilder({
                   const isExpanded = expandedSectionId === section.id;
                   const meta = SECTION_TYPE_META[section.type];
 
+                  const isDragging = draggedIndex === index;
+                  const isDropTarget =
+                    dragOverIndex === index &&
+                    draggedIndex !== null &&
+                    draggedIndex !== index;
+
                   return (
                     <div
                       key={section.id}
-                      className="overflow-hidden rounded-xl border bg-background"
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (draggedIndex !== null && dragOverIndex !== index) {
+                          setDragOverIndex(index);
+                        }
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (draggedIndex !== null) {
+                          reorderSection(draggedIndex, index);
+                        }
+                        setDraggedIndex(null);
+                        setDragOverIndex(null);
+                      }}
+                      className={cn(
+                        "overflow-hidden rounded-xl border bg-background transition-all",
+                        isDragging && "opacity-50",
+                        isDropTarget &&
+                          "border-primary ring-2 ring-primary/30 bg-primary/[0.02]"
+                      )}
                     >
-                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                      <div
+                        draggable
+                        onDragStart={(e) => {
+                          setDraggedIndex(index);
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", section.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedIndex(null);
+                          setDragOverIndex(null);
+                        }}
+                        className="flex items-center justify-between gap-2 px-3 py-2.5"
+                      >
+                        <span
+                          title="Drag to reorder section"
+                          aria-label="Drag handle"
+                          className="cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing"
+                        >
+                          <GripVertical className="size-4" />
+                        </span>
                         <button
                           type="button"
                           onClick={() =>
@@ -483,7 +541,7 @@ export function LandingPageBuilder({
                 Choose how your hero and section headings are framed.
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-3 pt-4 sm:grid-cols-2">
+            <CardContent className="grid gap-3 pt-4 sm:grid-cols-3">
               {(
                 [
                   {
@@ -495,6 +553,11 @@ export function LandingPageBuilder({
                     id: "classic",
                     name: "Classic Split Card",
                     desc: "Balanced editorial layout pairing crisp typography beside a framed visual.",
+                  },
+                  {
+                    id: "minimal",
+                    name: "Minimal Editorial",
+                    desc: "Centered typographic hero, clean hairline dividers, and focused hierarchy.",
                   },
                 ] as Array<{
                   id: LandingPageTemplate;
@@ -528,7 +591,7 @@ export function LandingPageBuilder({
                             <div className="h-4 rounded bg-background" />
                           </div>
                         </div>
-                      ) : (
+                      ) : tpl.id === "classic" ? (
                         <div className="space-y-1.5">
                           <div className="grid grid-cols-2 gap-1.5">
                             <div className="space-y-1 rounded bg-background p-1.5">
@@ -538,6 +601,16 @@ export function LandingPageBuilder({
                             <div className="h-8 rounded bg-primary/20" />
                           </div>
                           <div className="h-4 rounded bg-background" />
+                        </div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <div className="flex flex-col items-center gap-1 rounded bg-background p-1.5">
+                            <div className="h-1.5 w-8 rounded-full bg-primary/50" />
+                            <div className="h-2 w-14 rounded bg-foreground/80" />
+                            <div className="h-2 w-10 rounded-full bg-primary/30" />
+                          </div>
+                          <div className="h-px w-full bg-border" />
+                          <div className="h-3 rounded bg-background/70" />
                         </div>
                       )}
                     </div>

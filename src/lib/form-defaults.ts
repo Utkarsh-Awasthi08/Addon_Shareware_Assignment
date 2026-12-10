@@ -13,6 +13,7 @@ export const FIELD_TYPE_META: Record<
   radio: { label: "Radio Buttons", requiresOptions: true },
   checkbox: { label: "Checkboxes", requiresOptions: true },
   date: { label: "Date", requiresOptions: false },
+  file: { label: "File Upload (PDF / Image)", requiresOptions: false },
 };
 
 export function isOptionFieldType(type: FormFieldType): boolean {

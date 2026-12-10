@@ -5,7 +5,9 @@ import {
   AlertCircle,
   Calendar,
   Download,
+  ExternalLink,
   Eye,
+  FileText,
   FilterX,
   Loader2,
   Mail,
@@ -574,19 +576,43 @@ export function ParticipantsManager({
                     </p>
                   ) : (
                     <div className="divide-y rounded-xl border bg-background">
-                      {selectedParticipant.entries.map((entry) => (
-                        <div
-                          key={entry.name}
-                          className="flex flex-col gap-1 px-3.5 py-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
-                        >
-                          <span className="text-xs font-medium text-muted-foreground">
-                            {entry.label}
-                          </span>
-                          <span className="text-left text-sm font-medium break-words text-foreground sm:text-right">
-                            {formatEntryValue(entry.value)}
-                          </span>
-                        </div>
-                      ))}
+                      {selectedParticipant.entries.map((entry) => {
+                        const isUploadedFile =
+                          (entry.type === "file" ||
+                            (typeof entry.value === "string" &&
+                              entry.value.startsWith(
+                                "/api/uploads/registrations/"
+                              ))) &&
+                          typeof entry.value === "string" &&
+                          entry.value.trim().length > 0;
+
+                        return (
+                          <div
+                            key={entry.name}
+                            className="flex flex-col gap-1 px-3.5 py-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+                          >
+                            <span className="text-xs font-medium text-muted-foreground">
+                              {entry.label}
+                            </span>
+                            {isUploadedFile ? (
+                              <a
+                                href={entry.value as string}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline underline-offset-4 hover:opacity-85"
+                              >
+                                <FileText className="size-3.5" />
+                                View / Download File
+                                <ExternalLink className="size-3.5" />
+                              </a>
+                            ) : (
+                              <span className="text-left text-sm font-medium break-words text-foreground sm:text-right">
+                                {formatEntryValue(entry.value)}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

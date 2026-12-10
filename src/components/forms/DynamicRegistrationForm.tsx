@@ -5,10 +5,13 @@ import {
   AlertCircle,
   CalendarClock,
   CheckCircle2,
+  FileText,
   Loader2,
   Lock,
   Ticket,
+  Upload,
   Users,
+  X,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -25,12 +28,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  ALLOWED_DOCUMENT_MIME_TYPES,
+  MAX_PARTICIPANT_FILE_SIZE_BYTES,
+  type AllowedDocumentMimeType,
+} from "@/lib/constants/upload";
 import { validateRegistrationForm } from "@/lib/validateRegistrationForm";
 import { cn } from "cn";
 import type { FormFieldConfig, RegistrationFormData } from "@/types/form";
 import type { RegistrationAvailability } from "@/types/tickets";
 
 interface DynamicRegistrationFormProps {
+  eventSlug?: string;
   fields: FormFieldConfig[];
   availability?: RegistrationAvailability | null;
   onSubmit?: (
@@ -128,6 +137,7 @@ function ClosedRegistrationNotice({
 }
 
 export function DynamicRegistrationForm({
+  eventSlug,
   fields,
   availability = null,
   onSubmit,
@@ -150,9 +160,17 @@ export function DynamicRegistrationForm({
 
   const [values, setValues] = useState<RegistrationFormData>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [fileMetadata, setFileMetadata] = useState<
+    Record<string, { name: string; size: number }>
+  >({});
+  const [uploadingFields, setUploadingFields] = useState<
+    Record<string, boolean>
+  >({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [previewPassed, setPreviewPassed] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const isUploadingAnyFile = Object.values(uploadingFields).some(Boolean);
 
   const resolvedSelectedCategoryId = categories.some(
     (c) => c.id === selectedCategoryId && !c.isSoldOut
@@ -178,6 +196,111 @@ export function DynamicRegistrationForm({
       ? Array.from(new Set([...current, option]))
       : current.filter((item) => item !== option);
     setFieldValue(name, next);
+  }
+
+  async function handleFileSelection(
+    field: FormFieldConfig,
+    file: File | undefined
+  ) {
+    if (!file) return;
+
+    setPreviewPassed(false);
+    setSubmitError(null);
+
+    if (
+      !ALLOWED_DOCUMENT_MIME_TYPES.includes(
+        file.type as AllowedDocumentMimeType
+      )
+    ) {
+      setErrors((prev) => ({
+        ...prev,
+        [field.name]: "Please upload a PDF, PNG, JPG, or WebP file.",
+      }));
+      return;
+    }
+
+    if (file.size === 0) {
+      setErrors((prev) => ({
+        ...prev,
+        [field.name]: "Selected file is empty.",
+      }));
+      return;
+    }
+
+    if (file.size > MAX_PARTICIPANT_FILE_SIZE_BYTES) {
+      setErrors((prev) => ({
+        ...prev,
+        [field.name]: "File size must be 5 MB or smaller.",
+      }));
+      return;
+    }
+
+    if (isPreview || !eventSlug) {
+      const ext =
+        file.type === "application/pdf"
+          ? "pdf"
+          : file.type === "image/png"
+            ? "png"
+            : file.type === "image/webp"
+              ? "webp"
+              : "jpg";
+      setFileMetadata((prev) => ({
+        ...prev,
+        [field.name]: { name: file.name, size: file.size },
+      }));
+      setFieldValue(
+        field.name,
+        `/api/uploads/registrations/00000000-0000-4000-8000-000000000000.${ext}`
+      );
+      return;
+    }
+
+    setUploadingFields((prev) => ({ ...prev, [field.name]: true }));
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      body.append("eventSlug", eventSlug);
+
+      const response = await fetch("/api/public/uploads", {
+        method: "POST",
+        body,
+      });
+
+      const payload = (await response.json()) as {
+        url?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !payload.url) {
+        setErrors((prev) => ({
+          ...prev,
+          [field.name]: payload.error ?? "File upload failed. Please retry.",
+        }));
+        return;
+      }
+
+      setFileMetadata((prev) => ({
+        ...prev,
+        [field.name]: { name: file.name, size: file.size },
+      }));
+      setFieldValue(field.name, payload.url);
+    } catch {
+      setErrors((prev) => ({
+        ...prev,
+        [field.name]: "Network error while uploading file.",
+      }));
+    } finally {
+      setUploadingFields((prev) => ({ ...prev, [field.name]: false }));
+    }
+  }
+
+  function handleClearFile(fieldName: string) {
+    setFileMetadata((prev) => {
+      const next = { ...prev };
+      delete next[fieldName];
+      return next;
+    });
+    setFieldValue(fieldName, "");
   }
 
   async function handleFormSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -431,6 +554,8 @@ export function DynamicRegistrationForm({
                   id={inputId}
                   name={field.name}
                   rows={3}
+                  minLength={field.validation?.minLength}
+                  maxLength={field.validation?.maxLength}
                   placeholder={field.placeholder}
                   value={stringValue}
                   onChange={(e) => setFieldValue(field.name, e.target.value)}
@@ -515,6 +640,77 @@ export function DynamicRegistrationForm({
                     );
                   })}
                 </div>
+              ) : field.type === "file" ? (
+                <div className="space-y-2">
+                  {stringValue ? (
+                    <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <FileText className="size-4 shrink-0 text-primary" />
+                        <span className="truncate font-medium">
+                          {fileMetadata[field.name]?.name || "Uploaded file"}
+                        </span>
+                        {fileMetadata[field.name]?.size && (
+                          <span className="shrink-0 text-muted-foreground">
+                            ({Math.max(1, Math.round(fileMetadata[field.name].size / 1024))} KB)
+                          </span>
+                        )}
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Remove ${field.label}`}
+                        disabled={isSubmitting || uploadingFields[field.name]}
+                        onClick={() => handleClearFile(field.name)}
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        <X className="size-3.5" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <label
+                      htmlFor={inputId}
+                      className={cn(
+                        "flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-dashed bg-muted/20 px-3.5 py-2.5 text-xs transition-colors hover:bg-muted/35",
+                        error && "border-destructive",
+                        (isSubmitting || uploadingFields[field.name]) &&
+                          "pointer-events-none opacity-60"
+                      )}
+                    >
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        {uploadingFields[field.name] ? (
+                          <Loader2 className="size-4 animate-spin text-primary" />
+                        ) : (
+                          <Upload className="size-4 text-primary" />
+                        )}
+                        <span>
+                          {uploadingFields[field.name]
+                            ? "Uploading file..."
+                            : field.placeholder ||
+                              "Choose PDF, PNG, JPG, or WebP (max 5 MB)"}
+                        </span>
+                      </div>
+                      <span className="rounded border bg-background px-2 py-1 font-medium text-foreground">
+                        Browse
+                      </span>
+                      <input
+                        id={inputId}
+                        name={field.name}
+                        type="file"
+                        accept=".pdf,application/pdf,image/png,image/jpeg,image/webp"
+                        className="sr-only"
+                        disabled={isSubmitting || uploadingFields[field.name]}
+                        onChange={(e) => {
+                          void handleFileSelection(
+                            field,
+                            e.target.files?.[0]
+                          );
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
               ) : (
                 <Input
                   id={inputId}
@@ -529,6 +725,18 @@ export function DynamicRegistrationForm({
                           : field.type === "date"
                             ? "date"
                             : "text"
+                  }
+                  min={field.type === "number" ? field.validation?.min : undefined}
+                  max={field.type === "number" ? field.validation?.max : undefined}
+                  minLength={
+                    field.type === "short_text"
+                      ? field.validation?.minLength
+                      : undefined
+                  }
+                  maxLength={
+                    field.type === "short_text"
+                      ? field.validation?.maxLength
+                      : undefined
                   }
                   placeholder={field.placeholder}
                   value={stringValue}
@@ -549,7 +757,7 @@ export function DynamicRegistrationForm({
       <Button
         type="submit"
         size="lg"
-        disabled={isSubmitting}
+        disabled={isSubmitting || isUploadingAnyFile}
         className="w-full font-semibold"
         style={
           primaryColor

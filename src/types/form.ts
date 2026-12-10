@@ -8,9 +8,17 @@ export const FORM_FIELD_TYPES = [
   "radio",
   "checkbox",
   "date",
+  "file",
 ] as const;
 
 export type FormFieldType = (typeof FORM_FIELD_TYPES)[number];
+
+export interface FormFieldValidation {
+  minLength?: number;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+}
 
 export interface FormFieldConfig {
   id: string;
@@ -20,6 +28,7 @@ export interface FormFieldConfig {
   placeholder?: string;
   required: boolean;
   options: string[];
+  validation?: FormFieldValidation;
   order: number;
 }
 

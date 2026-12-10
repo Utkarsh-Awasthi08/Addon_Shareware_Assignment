@@ -171,6 +171,8 @@ export function FormBuilder({
         ...field,
         type: nextType,
         options: nextOptions,
+        validation:
+          nextType === field.type ? field.validation : undefined,
       };
     });
   }
@@ -534,6 +536,150 @@ export function FormBuilder({
                           <code className="rounded bg-muted px-1.5 py-0.5 font-mono">
                             {field.name}
                           </code>
+                        </p>
+                      )}
+
+                      {/* Custom Validation Rules for text / number, or File Upload info */}
+                      {(field.type === "short_text" ||
+                        field.type === "long_text") && (
+                        <div className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-2">
+                          <div className="space-y-1.5">
+                            <Label
+                              htmlFor={`minlen-${field.id}`}
+                              className="text-xs"
+                            >
+                              Min Length (Optional)
+                            </Label>
+                            <Input
+                              id={`minlen-${field.id}`}
+                              type="number"
+                              min={0}
+                              max={5000}
+                              placeholder="e.g., 3"
+                              value={field.validation?.minLength ?? ""}
+                              onChange={(e) => {
+                                const val =
+                                  e.target.value === ""
+                                    ? undefined
+                                    : Number.parseInt(e.target.value, 10);
+                                updateField(field.id, (f) => ({
+                                  ...f,
+                                  validation: {
+                                    ...f.validation,
+                                    minLength:
+                                      val !== undefined && Number.isFinite(val)
+                                        ? val
+                                        : undefined,
+                                  },
+                                }));
+                              }}
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label
+                              htmlFor={`maxlen-${field.id}`}
+                              className="text-xs"
+                            >
+                              Max Length (Optional)
+                            </Label>
+                            <Input
+                              id={`maxlen-${field.id}`}
+                              type="number"
+                              min={1}
+                              max={5000}
+                              placeholder="e.g., 200"
+                              value={field.validation?.maxLength ?? ""}
+                              onChange={(e) => {
+                                const val =
+                                  e.target.value === ""
+                                    ? undefined
+                                    : Number.parseInt(e.target.value, 10);
+                                updateField(field.id, (f) => ({
+                                  ...f,
+                                  validation: {
+                                    ...f.validation,
+                                    maxLength:
+                                      val !== undefined && Number.isFinite(val)
+                                        ? val
+                                        : undefined,
+                                  },
+                                }));
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {field.type === "number" && (
+                        <div className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-2">
+                          <div className="space-y-1.5">
+                            <Label
+                              htmlFor={`minval-${field.id}`}
+                              className="text-xs"
+                            >
+                              Minimum Value (Optional)
+                            </Label>
+                            <Input
+                              id={`minval-${field.id}`}
+                              type="number"
+                              placeholder="e.g., 1"
+                              value={field.validation?.min ?? ""}
+                              onChange={(e) => {
+                                const val =
+                                  e.target.value === ""
+                                    ? undefined
+                                    : Number(e.target.value);
+                                updateField(field.id, (f) => ({
+                                  ...f,
+                                  validation: {
+                                    ...f.validation,
+                                    min:
+                                      val !== undefined && Number.isFinite(val)
+                                        ? val
+                                        : undefined,
+                                  },
+                                }));
+                              }}
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label
+                              htmlFor={`maxval-${field.id}`}
+                              className="text-xs"
+                            >
+                              Maximum Value (Optional)
+                            </Label>
+                            <Input
+                              id={`maxval-${field.id}`}
+                              type="number"
+                              placeholder="e.g., 100"
+                              value={field.validation?.max ?? ""}
+                              onChange={(e) => {
+                                const val =
+                                  e.target.value === ""
+                                    ? undefined
+                                    : Number(e.target.value);
+                                updateField(field.id, (f) => ({
+                                  ...f,
+                                  validation: {
+                                    ...f.validation,
+                                    max:
+                                      val !== undefined && Number.isFinite(val)
+                                        ? val
+                                        : undefined,
+                                  },
+                                }));
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {field.type === "file" && (
+                        <p className="rounded-lg border border-dashed bg-background px-3 py-2 text-xs text-muted-foreground">
+                          Attendees can upload a PDF, PNG, JPG, or WebP document
+                          (up to 5 MB). Saved files appear in the participant
+                          details view.
                         </p>
                       )}
 

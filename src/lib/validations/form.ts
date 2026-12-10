@@ -1,8 +1,81 @@
 import { z } from "zod";
 import { isOptionFieldType } from "@/lib/form-defaults";
-import { FORM_FIELD_TYPES } from "@/types/form";
+import { FORM_FIELD_TYPES, type FormFieldValidation } from "@/types/form";
 
 const FIELD_NAME_REGEX = /^[a-z][a-z0-9_]{0,63}$/;
+
+export const formFieldValidationSchema = z
+  .object({
+    minLength: z
+      .number({ error: "Minimum length must be a number" })
+      .int("Minimum length must be a whole number")
+      .min(0, "Minimum length cannot be negative")
+      .max(5000, "Minimum length must be 5,000 or fewer")
+      .optional(),
+    maxLength: z
+      .number({ error: "Maximum length must be a number" })
+      .int("Maximum length must be a whole number")
+      .min(1, "Maximum length must be at least 1")
+      .max(5000, "Maximum length must be 5,000 or fewer")
+      .optional(),
+    min: z
+      .number({ error: "Minimum value must be a number" })
+      .finite("Minimum value must be a valid number")
+      .optional(),
+    max: z
+      .number({ error: "Maximum value must be a number" })
+      .finite("Maximum value must be a valid number")
+      .optional(),
+  })
+  .optional()
+  .superRefine((val, ctx) => {
+    if (!val) return;
+    if (
+      val.minLength !== undefined &&
+      val.maxLength !== undefined &&
+      val.minLength > val.maxLength
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["maxLength"],
+        message: "Max length must be greater than or equal to min length.",
+      });
+    }
+    if (
+      val.min !== undefined &&
+      val.max !== undefined &&
+      val.min > val.max
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["max"],
+        message: "Max value must be greater than or equal to min value.",
+      });
+    }
+  });
+
+function sanitizeFieldValidation(
+  type: (typeof FORM_FIELD_TYPES)[number],
+  raw?: FormFieldValidation
+): FormFieldValidation | undefined {
+  if (!raw) return undefined;
+
+  if (type === "short_text" || type === "long_text") {
+    const cleaned: FormFieldValidation = {};
+    if (raw.minLength !== undefined) cleaned.minLength = raw.minLength;
+    if (raw.maxLength !== undefined) cleaned.maxLength = raw.maxLength;
+    return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+  }
+
+  if (type === "number") {
+    const cleaned: FormFieldValidation = {};
+    if (raw.min !== undefined) cleaned.min = raw.min;
+    if (raw.max !== undefined) cleaned.max = raw.max;
+    return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+  }
+
+  return undefined;
+}
 
 export const formFieldSchema = z
   .object({
@@ -33,6 +106,7 @@ export const formFieldSchema = z
       .array(z.string().trim().max(120))
       .max(50)
       .transform((opts) => opts.filter((o) => o.length > 0)),
+    validation: formFieldValidationSchema,
     order: z.number().int().min(0),
   })
   .superRefine((field, ctx) => {
@@ -69,6 +143,7 @@ export const formConfigPayloadSchema = z
     fields: payload.fields.map((field, index) => ({
       ...field,
       options: isOptionFieldType(field.type) ? field.options : [],
+      validation: sanitizeFieldValidation(field.type, field.validation),
       order: index,
     })),
   }));

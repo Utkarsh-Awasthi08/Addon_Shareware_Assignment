@@ -3,6 +3,8 @@ import type { FormFieldConfig, RegistrationFormData } from "@/types/form";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_ALLOWED_CHARS_REGEX = /^[+]?[\d\s\-().]{7,25}$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const REGISTRATION_FILE_URL_REGEX =
+  /^\/api\/uploads\/registrations\/[0-9a-f-]{36}\.(pdf|png|jpg|jpeg|webp)$/i;
 
 function isValidCalendarDate(dateStr: string): boolean {
   if (!DATE_REGEX.test(dateStr)) return false;
@@ -105,6 +107,22 @@ export function validateRegistrationForm(
           errors[field.name] = `${field.label} must be a valid number.`;
           continue;
         }
+        if (
+          field.validation?.min !== undefined &&
+          numeric < field.validation.min
+        ) {
+          errors[field.name] =
+            `${field.label} must be at least ${field.validation.min}.`;
+          continue;
+        }
+        if (
+          field.validation?.max !== undefined &&
+          numeric > field.validation.max
+        ) {
+          errors[field.name] =
+            `${field.label} must be ${field.validation.max} or less.`;
+          continue;
+        }
         sanitizedData[field.name] = stringValue;
         break;
       }
@@ -112,6 +130,15 @@ export function validateRegistrationForm(
       case "date": {
         if (!isValidCalendarDate(stringValue)) {
           errors[field.name] = "Please enter a valid date.";
+          continue;
+        }
+        sanitizedData[field.name] = stringValue;
+        break;
+      }
+
+      case "file": {
+        if (!REGISTRATION_FILE_URL_REGEX.test(stringValue)) {
+          errors[field.name] = `Please upload a valid file for ${field.label}.`;
           continue;
         }
         sanitizedData[field.name] = stringValue;
@@ -131,6 +158,22 @@ export function validateRegistrationForm(
       case "short_text":
       case "long_text":
       default: {
+        if (
+          field.validation?.minLength !== undefined &&
+          stringValue.length < field.validation.minLength
+        ) {
+          errors[field.name] =
+            `${field.label} must be at least ${field.validation.minLength} characters.`;
+          continue;
+        }
+        if (
+          field.validation?.maxLength !== undefined &&
+          stringValue.length > field.validation.maxLength
+        ) {
+          errors[field.name] =
+            `${field.label} must be ${field.validation.maxLength} characters or fewer.`;
+          continue;
+        }
         sanitizedData[field.name] = stringValue;
         break;
       }

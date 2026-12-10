@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowRight,
   Calendar,
   Clock,
   ClipboardList,
@@ -40,13 +41,6 @@ export const metadata: Metadata = {
 };
 
 const UPCOMING_WORKSPACE_MODULES = [
-  {
-    title: "Landing Page Builder",
-    moduleLabel: "Module 4",
-    description:
-      "Customize sections, highlights, schedule, speakers, theme colors, and preview before publishing.",
-    icon: LayoutTemplate,
-  },
   {
     title: "Dynamic Registration Form",
     moduleLabel: "Module 5",
@@ -129,15 +123,21 @@ async function EventWorkspaceContent({
           </div>
         </div>
 
-        <Link
-          href="/dashboard/events/new"
-          className={cn(
-            buttonVariants({ variant: "outline", size: "sm" }),
-            "self-start"
-          )}
-        >
-          Create Another Event
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <Link
+            href="/dashboard/events/new"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+          >
+            Create Another Event
+          </Link>
+          <Link
+            href={`/dashboard/events/${event.id}/builder`}
+            className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}
+          >
+            <LayoutTemplate className="size-4" />
+            Open Landing Page Builder
+          </Link>
+        </div>
       </div>
 
       {/* Banner & Logo Visual Header */}
@@ -303,6 +303,40 @@ async function EventWorkspaceContent({
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 pt-5 sm:grid-cols-2">
+          <Link
+            href={`/dashboard/events/${event.id}/builder`}
+            className="group flex items-start justify-between gap-3 rounded-xl border border-primary/25 bg-primary/[0.03] p-4 transition-colors hover:border-primary/50 hover:bg-primary/[0.06]"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <LayoutTemplate className="size-4" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Landing Page Builder
+                  </h3>
+                  <Badge
+                    variant="secondary"
+                    className={cn(
+                      "text-[11px]",
+                      event.landingPageConfig
+                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        : ""
+                    )}
+                  >
+                    {event.landingPageConfig ? "Customized" : "Ready"}
+                  </Badge>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Customize hero banner, templates, colors, fonts, and all 7
+                  page sections with live preview.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="mt-1 size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
           {UPCOMING_WORKSPACE_MODULES.map((mod) => {
             const Icon = mod.icon;
             return (

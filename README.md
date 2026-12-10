@@ -17,7 +17,11 @@ Full-stack multi-tenant event management and free registration platform built wi
   - Expanded `Event` schema with `description`, `category`, `date`, `startTime`, `endTime`, `isOnline`, `venue`, `organizerName`, `contactEmail`, `contactPhone`, `bannerUrl`, `logoUrl`, and `promoVideoUrl`
   - Protected `POST /api/events`, `GET /api/events`, and `GET /api/events/[id]` endpoints with Zod validation (`endTime > startTime`), magic-byte validated banner/logo uploads to `public/uploads/events`, collision-safe unique slug generation, and `403`/`404` ownership checks
   - Responsive 4-section event creation form (`/dashboard/events/new`) with live banner & logo previews and dedicated event workspace page (`/dashboard/events/[id]`)
-- **Modules 4–9** — Upcoming (to be implemented sequentially)
+- **Module 4 — Landing Page Builder** (Completed)
+  - Added `landingPageConfig` JSON field on `Event` storing template (`modern` / `classic`), theme (`primaryColor`, `backgroundColor`, `fontFamily`), hero config, and ordered modular sections (`about`, `schedule`, `speakers`, `sponsors`, `venue`, `faqs`, `contact`)
+  - Protected `GET /api/events/[id]/landing-page`, `PUT /api/events/[id]/landing-page`, and `POST /api/uploads` endpoints with Zod validation and strict organization ownership checks
+  - Reusable `EventLandingPageRenderer` component (also powering live preview and future public event pages) and responsive split-screen/mobile-tabbed builder at `/dashboard/events/[id]/builder`
+- **Modules 5–9** — Upcoming (to be implemented sequentially)
 
 ---
 

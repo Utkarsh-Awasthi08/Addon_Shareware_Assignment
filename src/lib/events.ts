@@ -1,5 +1,11 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { createDefaultLandingPageConfig } from "@/lib/landing-page-defaults";
+import { landingPageConfigSchema } from "@/lib/validations/landing-page";
+import type {
+  LandingPageConfig,
+  LandingPageEventContext,
+} from "@/types/landing-page";
 
 export const EVENT_DETAIL_SELECT = {
   id: true,
@@ -19,6 +25,7 @@ export const EVENT_DETAIL_SELECT = {
   bannerUrl: true,
   logoUrl: true,
   promoVideoUrl: true,
+  landingPageConfig: true,
   status: true,
   createdAt: true,
   updatedAt: true,
@@ -55,4 +62,51 @@ export async function getEventWithOwnershipCheck(
   }
 
   return { status: "ok" as const, event };
+}
+
+export type OwnedEventRecord = NonNullable<
+  Awaited<ReturnType<typeof getEventWithOwnershipCheck>>["event"]
+>;
+
+export function serializeEventForLandingPage(
+  event: OwnedEventRecord
+): LandingPageEventContext {
+  return {
+    id: event.id,
+    name: event.name,
+    slug: event.slug,
+    category: event.category,
+    description: event.description,
+    date: event.date.toISOString(),
+    startTime: event.startTime.toISOString(),
+    endTime: event.endTime.toISOString(),
+    isOnline: event.isOnline,
+    venue: event.venue,
+    organizerName: event.organizerName,
+    contactEmail: event.contactEmail,
+    contactPhone: event.contactPhone,
+    bannerUrl: event.bannerUrl,
+    logoUrl: event.logoUrl,
+    promoVideoUrl: event.promoVideoUrl,
+    status: event.status,
+  };
+}
+
+export function resolveEventLandingPageConfig(event: OwnedEventRecord): {
+  config: LandingPageConfig;
+  isDefault: boolean;
+} {
+  const context = serializeEventForLandingPage(event);
+
+  if (event.landingPageConfig) {
+    const parsed = landingPageConfigSchema.safeParse(event.landingPageConfig);
+    if (parsed.success) {
+      return { config: parsed.data, isDefault: false };
+    }
+  }
+
+  return {
+    config: createDefaultLandingPageConfig(context),
+    isDefault: true,
+  };
 }

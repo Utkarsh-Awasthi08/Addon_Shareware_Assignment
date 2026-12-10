@@ -12,11 +12,15 @@ function isProtectedDashboardRoute(pathname: string): boolean {
   return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
 }
 
-function isProtectedApiRoute(pathname: string): boolean {
+function isProtectedApiRoute(request: NextRequest): boolean {
+  const { pathname } = request.nextUrl;
   if (!pathname.startsWith("/api/")) {
     return false;
   }
-  if (PUBLIC_API_ROUTES.has(pathname) || pathname.startsWith("/api/uploads/")) {
+  if (PUBLIC_API_ROUTES.has(pathname)) {
+    return false;
+  }
+  if (request.method === "GET" && pathname.startsWith("/api/uploads/")) {
     return false;
   }
   return true;
@@ -27,7 +31,7 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = token ? await verifySessionToken(token) : null;
 
-  if (isProtectedApiRoute(pathname)) {
+  if (isProtectedApiRoute(request)) {
     if (!session) {
       return NextResponse.json(
         { error: "Authentication required. Please log in." },

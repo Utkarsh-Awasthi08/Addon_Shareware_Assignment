@@ -45,10 +45,11 @@ model Event {
   organizerName  String
   contactEmail   String
   contactPhone   String?
-  bannerUrl      String?
-  logoUrl        String?
-  promoVideoUrl  String?
-  status         EventStatus @default(DRAFT)
+  bannerUrl         String?
+  logoUrl           String?
+  promoVideoUrl     String?
+  landingPageConfig Json?
+  status            EventStatus @default(DRAFT)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 

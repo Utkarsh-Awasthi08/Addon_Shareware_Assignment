@@ -2,9 +2,9 @@
 
 A full-stack, multi-tenant Event Management & Registration Platform (inspired by Luma / Eventbrite for free events) built with **Next.js 16 (App Router)**, **PostgreSQL**, **Prisma**, **Tailwind CSS v4**, and **shadcn/ui**.
 
-> **Submission Links** *(replace placeholders with live links prior to submission)*
-> - **Live Deployment URL:** `<LIVE_DEPLOYMENT_URL>`
-> - **Demo Walkthrough Video (3–5 min):** `<DEMO_VIDEO_URL>`
+> **Submission Links**
+> - **Live Deployment URL:** [https://addon-shareware-assignment.vercel.app/](https://addon-shareware-assignment.vercel.app/)
+> - **Demo Walkthrough Video (3–5 min):** `<DEMO_VIDEO_URL>` *(replace before final submission)*
 
 ---
 
@@ -27,7 +27,7 @@ EventCraft enables organizations to manage the complete lifecycle of free public
 | **Styling & UI** | **Tailwind CSS v4** + **shadcn/ui** (`@base-ui/react`, `lucide-react`) | Accessible, composable UI primitives and responsive layout system without heavyweight CSS runtime overhead. |
 | **Validation** | **Zod v4** | Single source of truth for schema validation across API Route Handlers, form/landing-page builders, dynamic registration rules, and client forms. |
 | **Authentication & Security** | **bcryptjs** + **jose** (HS256 JWT) + HTTP-only cookies | Salted password hashing (`12` rounds), Edge-compatible JWT verification in middleware, strictly isolated `org_session` and `admin_session` HTTP-only cookies, and server-side multi-tenant checks (`organizationId === authenticatedOrg.id`). |
-| **Email & Storage** | **Nodemailer** + `StorageProvider` (`/public/uploads`) | Standards-based SMTP delivery with non-blocking graceful fallback in local development; storage abstraction (`src/lib/storage.ts`) with magic-byte validation (PNG, JPG, WebP, PDF) so disk storage can be swapped for S3/Cloudinary cleanly. |
+| **Email & Storage** | **Gmail SMTP** + `StorageProvider` (`/public/uploads`) | Transactional confirmation emails delivered via Gmail SMTP (`smtp.gmail.com` with App Password) with non-blocking console fallback when SMTP env vars are unset locally; storage abstraction (`src/lib/storage.ts`) with magic-byte validation (PNG, JPG, WebP, PDF) so disk storage can be swapped for S3/Cloudinary cleanly. |
 | **Analytics & Tickets** | **Recharts** + **qrcode** | Responsive daily registration trend charts (`recharts`) on the event dashboard and scannable QR code generation (`qrcode`) on confirmation tickets. |
 | **Testing** | **Node Test Runner (`tsx --test`)** | Lightweight, zero-overhead unit tests (`tests/*.test.ts`) verifying JWT cross-role isolation, capacity/availability logic, validation schemas, CSV escaping, and video embed parsing. |
 
@@ -69,10 +69,10 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma (`postgresql://user:password@host:5432/event_platform?schema=public`). |
 | `JWT_SECRET` | Yes | Secret key (`>= 16` characters enforced; 64-character random hex recommended) used by `jose` to sign/verify `org_session` and `admin_session` JWT cookies. |
 | `NEXT_PUBLIC_APP_URL` | Yes | Base URL of the app (e.g., `http://localhost:3000`), used for shareable links, QR payloads, and confirmation emails. |
-| `SMTP_HOST` | Optional | SMTP server hostname (e.g., Mailtrap or Gmail SMTP). Leave empty locally to fall back to structured console email logs. |
-| `SMTP_PORT` | Optional | SMTP port (defaults to `587`). |
-| `SMTP_USER` | Optional | SMTP username/account. |
-| `SMTP_PASS` | Optional | SMTP password or app password. |
+| `SMTP_HOST` | Optional | SMTP server hostname (set to `smtp.gmail.com` for Gmail SMTP; leave empty locally to log confirmation emails to console). |
+| `SMTP_PORT` | Optional | SMTP port (`587` for STARTTLS or `465` for SSL/TLS; defaults to `587`). |
+| `SMTP_USER` | Optional | Gmail account email used for SMTP authentication. |
+| `SMTP_PASS` | Optional | 16-character Gmail App Password (spaces removed). |
 | `EMAIL_FROM` | Optional | Sender header used in confirmation emails (defaults to `EventCraft <noreply@eventcraft.local>`). |
 | `ADMIN_NAME` | Seed only | Platform admin display name created by `npx prisma db seed`. |
 | `ADMIN_EMAIL` | Seed only | Platform admin login email created by `npx prisma db seed`. |
@@ -223,13 +223,13 @@ After running `npx prisma db seed`, the following accounts and sample event URLs
 
 | Role | Login / Entry URL | Email | Password | Notes |
 | --- | --- | --- | --- | --- |
-| **Organization** | [`/login`](http://localhost:3000/login) | `demo@techsociety.org` | `DemoOrg@12345` | **Tech Society** — owns the seeded sample event `/event/techfest-2027` with 3 ticket tiers and 3 attendees. |
-| **Platform Admin** | [`/admin/login`](http://localhost:3000/admin/login) | `admin@eventcraft.local` | `Admin@12345` | **Platform Admin** — full platform visibility, org activate/deactivate, event takedown/restore. |
+| **Organization** | [`https://addon-shareware-assignment.vercel.app/login`](https://addon-shareware-assignment.vercel.app/login) | `demo@techsociety.org` | `DemoOrg@12345` | **Tech Society** — owns the seeded sample event `/event/techfest-2027` with 3 ticket tiers and 3 attendees *(also `/login` on `localhost:3000`)*. |
+| **Platform Admin** | [`https://addon-shareware-assignment.vercel.app/admin/login`](https://addon-shareware-assignment.vercel.app/admin/login) | `admin@eventcraft.local` | `Admin@12345` | **Platform Admin** — full platform visibility, org activate/deactivate, event takedown/restore *(also `/admin/login` on `localhost:3000`)*. |
 
 ### Quick Sample Public URLs (Seeded)
 
-- **Public Event Landing Page:** [`http://localhost:3000/event/techfest-2027`](http://localhost:3000/event/techfest-2027)
-- **Sample Confirmation & QR Ticket:** [`http://localhost:3000/event/techfest-2027/confirmation/REG-DEMO01`](http://localhost:3000/event/techfest-2027/confirmation/REG-DEMO01)
+- **Public Event Landing Page:** [`https://addon-shareware-assignment.vercel.app/event/techfest-2027`](https://addon-shareware-assignment.vercel.app/event/techfest-2027)
+- **Sample Confirmation & QR Ticket:** [`https://addon-shareware-assignment.vercel.app/event/techfest-2027/confirmation/REG-DEMO01`](https://addon-shareware-assignment.vercel.app/event/techfest-2027/confirmation/REG-DEMO01)
 
 ---
 
@@ -244,7 +244,7 @@ After running `npx prisma db seed`, the following accounts and sample event URLs
 - [x] **Module 5 — Dynamic Registration Form Builder:** Preset chips + custom fields across `short_text`, `long_text`, `email`, `phone`, `number`, `dropdown`, `radio`, `checkbox`, `date` (plus `file`), shared client/server validation (`src/lib/validateRegistrationForm.ts`).
 - [x] **Module 6 — Ticket Categories & Capacity:** Free ticket tiers (`General`, `Student Pass`, `VIP`, custom), overall `maxRegistrations` cap (enforcing total tier quantities `<= maxRegistrations`), registration start/end window checks, and automatic closed/sold-out states.
 - [x] **Module 7 — Publishing & Public Link:** `DRAFT` / `PUBLISHED` / `CLOSED` / `CANCELLED` status transitions, editable URL slugs, copyable public link card, and unauthenticated `/event/[slug]` SSR rendering.
-- [x] **Module 8 — Participant Registration:** Transaction-locked registration (`POST /api/public/events/[slug]/register`), unique `REG-XXXXXX` confirmation codes, confirmation page (`/event/[slug]/confirmation/[registrationCode]`), and Nodemailer email notifications.
+- [x] **Module 8 — Participant Registration:** Transaction-locked registration (`POST /api/public/events/[slug]/register`), unique `REG-XXXXXX` confirmation codes, confirmation page (`/event/[slug]/confirmation/[registrationCode]`), and Gmail SMTP confirmation emails.
 - [x] **Module 9 — Event Management Dashboard:** Per-event analytics, participant search + ticket category + date-range filtering, dynamic `formData` modal, CSV export (`/api/events/[id]/participants/export`), full event edit/cancel/delete flows.
 
 ### Completed — Bonus Features

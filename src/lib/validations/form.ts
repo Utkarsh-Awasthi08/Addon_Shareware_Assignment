@@ -127,8 +127,19 @@ export const formConfigPayloadSchema = z
       .max(40, "Registration forms can contain up to 40 fields."),
   })
   .superRefine((payload, ctx) => {
+    const seenLabels = new Set<string>();
     const seenNames = new Set<string>();
     payload.fields.forEach((field, index) => {
+      const normalizedLabel = field.label.trim().toLowerCase();
+      if (seenLabels.has(normalizedLabel)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["fields", index, "label"],
+          message: `"${field.label.trim()}" field is already added. Each field label must be unique.`,
+        });
+      }
+      seenLabels.add(normalizedLabel);
+
       if (seenNames.has(field.name)) {
         ctx.addIssue({
           code: "custom",

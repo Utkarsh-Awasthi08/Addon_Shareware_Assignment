@@ -8,6 +8,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  Check,
   ChevronDown,
   ChevronUp,
   ClipboardList,
@@ -85,6 +86,7 @@ export function FormBuilder({
 
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [presetNotice, setPresetNotice] = useState<string | null>(null);
 
   const hasUnsavedChanges = JSON.stringify(fields) !== savedSnapshot;
 
@@ -92,7 +94,24 @@ export function FormBuilder({
     return nextFields.map((field, idx) => ({ ...field, order: idx }));
   }
 
+  function findFieldByLabel(label: string, excludeId?: string) {
+    const normalized = label.trim().toLowerCase();
+    if (!normalized) return undefined;
+    return fields.find(
+      (f) => f.id !== excludeId && f.label.trim().toLowerCase() === normalized
+    );
+  }
+
   function addPresetField(preset: FieldPreset) {
+    const existing = findFieldByLabel(preset.label);
+    if (existing) {
+      const message = `"${preset.label}" field is already added to your form.`;
+      setPresetNotice(message);
+      setExpandedFieldId(existing.id);
+      toast.error(message);
+      return;
+    }
+
     const existingNames = fields.map((f) => f.name);
     const newField: FormFieldConfig = {
       id: createFormFieldId(),
@@ -108,12 +127,20 @@ export function FormBuilder({
     setFields((prev) => reindexFields([...prev, newField]));
     setExpandedFieldId(newField.id);
     setSaveError(null);
+    setPresetNotice(null);
     toast.success(`Added "${preset.label}" field`);
   }
 
   function addCustomField() {
     const existingNames = fields.map((f) => f.name);
-    const label = `Custom Field ${fields.length + 1}`;
+    const existingLabels = new Set(
+      fields.map((f) => f.label.trim().toLowerCase())
+    );
+    let num = fields.length + 1;
+    while (existingLabels.has(`custom field ${num}`)) {
+      num += 1;
+    }
+    const label = `Custom Field ${num}`;
     const newField: FormFieldConfig = {
       id: createFormFieldId(),
       label,
@@ -128,6 +155,7 @@ export function FormBuilder({
     setFields((prev) => reindexFields([...prev, newField]));
     setExpandedFieldId(newField.id);
     setSaveError(null);
+    setPresetNotice(null);
   }
 
   function updateField(id: string, updater: (field: FormFieldConfig) => FormFieldConfig) {
@@ -139,6 +167,7 @@ export function FormBuilder({
 
   function handleLabelChange(id: string, nextLabel: string) {
     setSaveError(null);
+    setPresetNotice(null);
     setFields((prev) => {
       const otherNames = prev.filter((f) => f.id !== id).map((f) => f.name);
       return reindexFields(
@@ -191,6 +220,7 @@ export function FormBuilder({
 
   function deleteField(id: string) {
     setSaveError(null);
+    setPresetNotice(null);
     setFields((prev) => reindexFields(prev.filter((f) => f.id !== id)));
     if (expandedFieldId === id) {
       setExpandedFieldId(null);
@@ -280,22 +310,43 @@ export function FormBuilder({
           </Button>
         </CardHeader>
 
-        <CardContent className="pt-4">
+        <CardContent className="space-y-3 pt-4">
           <div className="flex flex-wrap gap-2">
-            {COMMON_FIELD_PRESETS.map((preset) => (
-              <Button
-                key={preset.label}
-                type="button"
-                variant="secondary"
-                size="xs"
-                onClick={() => addPresetField(preset)}
-                className="gap-1 rounded-full px-3"
-              >
-                <Plus className="size-3" />
-                {preset.label}
-              </Button>
-            ))}
+            {COMMON_FIELD_PRESETS.map((preset) => {
+              const isAdded = Boolean(findFieldByLabel(preset.label));
+              return (
+                <Button
+                  key={preset.label}
+                  type="button"
+                  variant={isAdded ? "outline" : "secondary"}
+                  size="xs"
+                  onClick={() => addPresetField(preset)}
+                  title={
+                    isAdded
+                      ? `${preset.label} is already in your form`
+                      : `Add ${preset.label}`
+                  }
+                  className={cn(
+                    "gap-1 rounded-full px-3",
+                    isAdded && "text-muted-foreground"
+                  )}
+                >
+                  {isAdded ? (
+                    <Check className="size-3 text-emerald-600" />
+                  ) : (
+                    <Plus className="size-3" />
+                  )}
+                  {preset.label}
+                </Button>
+              );
+            })}
           </div>
+          {presetNotice && (
+            <p className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+              <AlertCircle className="size-3.5 shrink-0" />
+              {presetNotice}
+            </p>
+          )}
         </CardContent>
       </Card>
 
@@ -333,6 +384,10 @@ export function FormBuilder({
               const isExpanded = expandedFieldId === field.id;
               const typeMeta = FIELD_TYPE_META[field.type];
               const needsOptions = isOptionFieldType(field.type);
+              const duplicateLabelField = findFieldByLabel(
+                field.label,
+                field.id
+              );
 
               return (
                 <div
@@ -435,11 +490,18 @@ export function FormBuilder({
                           <Input
                             id={`lbl-${field.id}`}
                             value={field.label}
+                            aria-invalid={Boolean(duplicateLabelField)}
                             onChange={(e) =>
                               handleLabelChange(field.id, e.target.value)
                             }
                             placeholder="e.g., College / University"
                           />
+                          {duplicateLabelField && (
+                            <p className="text-xs text-destructive">
+                              &ldquo;{field.label.trim()}&rdquo; is already
+                              used by another field.
+                            </p>
+                          )}
                         </div>
 
                         <div className="space-y-1.5">

@@ -135,6 +135,31 @@ describe("Dynamic Form & Landing Page Schemas", () => {
       ],
     });
     assert.equal(validForm.success, true);
+
+    const duplicateLabelForm = formConfigPayloadSchema.safeParse({
+      fields: [
+        {
+          id: "f1",
+          label: "Full Name",
+          name: "full_name",
+          type: "short_text",
+          required: true,
+          options: [],
+          order: 0,
+        },
+        {
+          id: "f2",
+          label: " full name ",
+          name: "full_name_2",
+          type: "short_text",
+          required: true,
+          options: [],
+          order: 1,
+        },
+      ],
+    });
+    assert.equal(duplicateLabelForm.success, false);
+    assert(duplicateLabelForm.error.issues[0]?.message.includes("already added"));
   });
 
   it("accepts modern, classic, and minimal landing page templates", () => {

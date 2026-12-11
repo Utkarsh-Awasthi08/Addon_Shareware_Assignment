@@ -33,6 +33,7 @@ async function TicketsPageContent({
     <TicketManager
       eventId={result.event.id}
       eventName={result.event.name}
+      eventStartTime={result.event.startTime.toISOString()}
       eventStatus={result.event.status}
       totalEventRegistrations={result.event._count.registrations}
       initialSettings={settings}

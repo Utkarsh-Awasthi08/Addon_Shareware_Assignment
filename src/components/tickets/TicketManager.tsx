@@ -33,7 +33,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { computeRegistrationAvailability } from "@/lib/registrationAvailability";
-import { ticketsConfigPayloadSchema } from "@/lib/validations/tickets";
+import {
+  ticketsConfigPayloadSchema,
+  validateRegistrationWindowAgainstEvent,
+} from "@/lib/validations/tickets";
 import { cn } from "cn";
 import {
   TICKET_CATEGORY_PRESETS,
@@ -54,6 +57,7 @@ interface EditableCategory {
 interface TicketManagerProps {
   eventId: string;
   eventName: string;
+  eventStartTime: string;
   eventStatus: "DRAFT" | "PUBLISHED" | "CLOSED" | "CANCELLED";
   totalEventRegistrations: number;
   initialSettings: TicketSettingsResponse;
@@ -149,6 +153,7 @@ function getAvailabilityBadgeMeta(availability: RegistrationAvailability): {
 export function TicketManager({
   eventId,
   eventName,
+  eventStartTime,
   eventStatus,
   totalEventRegistrations,
   initialSettings,
@@ -186,6 +191,19 @@ export function TicketManager({
   const savedEndLocal = isClient
     ? toLocalDateTimeInput(savedSettings.registrationEndDate)
     : "";
+  const eventStartLocal = isClient ? toLocalDateTimeInput(eventStartTime) : "";
+  const formattedEventStart = useMemo(() => {
+    if (!isClient) return null;
+    const parsed = new Date(eventStartTime);
+    if (!Number.isFinite(parsed.getTime())) return null;
+    return new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(parsed);
+  }, [isClient, eventStartTime]);
 
   const startDateInput =
     startDateOverride !== null ? startDateOverride : savedStartLocal;
@@ -287,6 +305,30 @@ export function TicketManager({
     parsedMaxLimit > 0 &&
     categories.length > 0 &&
     totalAllocatedCategorySeats > parsedMaxLimit;
+
+  const windowValidationError = useMemo(() => {
+    const startIso =
+      startDateOverride !== null
+        ? localInputToIso(startDateOverride)
+        : savedSettings.registrationStartDate;
+    const endIso =
+      endDateOverride !== null
+        ? localInputToIso(endDateOverride)
+        : savedSettings.registrationEndDate;
+    const eventDate = new Date(eventStartTime);
+    if (!Number.isFinite(eventDate.getTime())) return null;
+    return validateRegistrationWindowAgainstEvent(
+      startIso ? new Date(startIso) : null,
+      endIso ? new Date(endIso) : null,
+      eventDate
+    );
+  }, [
+    startDateOverride,
+    endDateOverride,
+    savedSettings.registrationStartDate,
+    savedSettings.registrationEndDate,
+    eventStartTime,
+  ]);
 
   function addPresetCategory(preset: TicketCategoryPreset) {
     setError(null);
@@ -419,6 +461,17 @@ export function TicketManager({
         "Please fix the invalid ticket or capacity fields.";
       setError(message);
       toast.error(message);
+      return;
+    }
+
+    const windowErr = validateRegistrationWindowAgainstEvent(
+      validation.data.registrationStartDate,
+      validation.data.registrationEndDate,
+      new Date(eventStartTime)
+    );
+    if (windowErr) {
+      setError(windowErr.message);
+      toast.error(windowErr.message);
       return;
     }
 
@@ -617,6 +670,10 @@ export function TicketManager({
               <Input
                 id="regStart"
                 type="datetime-local"
+                max={eventStartLocal || undefined}
+                aria-invalid={
+                  windowValidationError?.field === "registrationStartDate"
+                }
                 value={startDateInput}
                 onChange={(e) => {
                   setError(null);
@@ -624,9 +681,15 @@ export function TicketManager({
                 }}
                 disabled={isSaving}
               />
-              <p className="text-xs text-muted-foreground">
-                Leave blank to open immediately when published.
-              </p>
+              {windowValidationError?.field === "registrationStartDate" ? (
+                <p className="text-xs font-medium text-destructive">
+                  {windowValidationError.message}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Leave blank to open immediately when published.
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -649,6 +712,10 @@ export function TicketManager({
               <Input
                 id="regEnd"
                 type="datetime-local"
+                max={eventStartLocal || undefined}
+                aria-invalid={
+                  windowValidationError?.field === "registrationEndDate"
+                }
                 value={endDateInput}
                 onChange={(e) => {
                   setError(null);
@@ -656,9 +723,17 @@ export function TicketManager({
                 }}
                 disabled={isSaving}
               />
-              <p className="text-xs text-muted-foreground">
-                Registrations close automatically after this time.
-              </p>
+              {windowValidationError?.field === "registrationEndDate" ? (
+                <p className="text-xs font-medium text-destructive">
+                  {windowValidationError.message}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {formattedEventStart
+                    ? `Must be before the event starts (${formattedEventStart}).`
+                    : "Registrations close automatically after this time."}
+                </p>
+              )}
             </div>
           </div>
 

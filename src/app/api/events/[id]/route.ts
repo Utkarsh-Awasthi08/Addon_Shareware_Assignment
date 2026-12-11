@@ -12,6 +12,7 @@ import {
   buildEventDateTimes,
   createEventSchema,
 } from "@/lib/validations/event";
+import { validateRegistrationWindowAgainstEvent } from "@/lib/validations/tickets";
 
 export async function GET(
   _request: Request,
@@ -147,6 +148,24 @@ export async function PUT(
       data.endTime,
       data.timezoneOffsetMinutes
     );
+
+    const windowConflict = validateRegistrationWindowAgainstEvent(
+      existingEvent.registrationStartDate,
+      existingEvent.registrationEndDate,
+      startTime
+    );
+    if (windowConflict) {
+      return NextResponse.json(
+        {
+          error:
+            "Event start date/time must remain after the configured ticket registration window. Update ticket registration dates first or choose a later start time.",
+          fieldErrors: {
+            startTime: [windowConflict.message],
+          },
+        },
+        { status: 400 }
+      );
+    }
 
     try {
       const updated = await prisma.event.update({

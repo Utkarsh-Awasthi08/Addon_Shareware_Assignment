@@ -6,7 +6,10 @@ import {
   getEventWithOwnershipCheck,
   resolveEventTicketSettings,
 } from "@/lib/events";
-import { ticketsConfigPayloadSchema } from "@/lib/validations/tickets";
+import {
+  ticketsConfigPayloadSchema,
+  validateRegistrationWindowAgainstEvent,
+} from "@/lib/validations/tickets";
 
 class TicketBusinessError extends Error {
   constructor(message: string) {
@@ -112,6 +115,7 @@ export async function PUT(
         where: { id: result.event.id },
         select: {
           id: true,
+          startTime: true,
           _count: { select: { registrations: true } },
           ticketCategories: {
             select: {
@@ -122,6 +126,15 @@ export async function PUT(
           },
         },
       });
+
+      const windowError = validateRegistrationWindowAgainstEvent(
+        input.registrationStartDate,
+        input.registrationEndDate,
+        existing.startTime
+      );
+      if (windowError) {
+        throw new TicketBusinessError(windowError.message);
+      }
 
       if (
         input.maxRegistrations !== null &&

@@ -6,7 +6,10 @@ import {
 } from "@/lib/validations/event";
 import { formConfigPayloadSchema } from "@/lib/validations/form";
 import { landingPageConfigSchema } from "@/lib/validations/landing-page";
-import { ticketsConfigPayloadSchema } from "@/lib/validations/tickets";
+import {
+  ticketsConfigPayloadSchema,
+  validateRegistrationWindowAgainstEvent,
+} from "@/lib/validations/tickets";
 
 describe("Event & Publishing Schemas", () => {
   it("validates valid event inputs and enforces endTime > startTime", () => {
@@ -90,6 +93,52 @@ describe("Ticket & Capacity Schema", () => {
       ticketCategories: [],
     });
     assert.equal(badDates.success, false);
+  });
+
+  it("enforces registrationStartDate < registrationEndDate < eventStartTime", () => {
+    const eventStart = new Date("2027-05-15T09:30:00.000Z");
+
+    assert.equal(
+      validateRegistrationWindowAgainstEvent(
+        new Date("2027-05-01T09:00:00.000Z"),
+        new Date("2027-05-15T08:30:00.000Z"),
+        eventStart
+      ),
+      null
+    );
+
+    assert.equal(
+      validateRegistrationWindowAgainstEvent(null, null, eventStart),
+      null
+    );
+
+    const endEqualEvent = validateRegistrationWindowAgainstEvent(
+      new Date("2027-05-01T09:00:00.000Z"),
+      new Date("2027-05-15T09:30:00.000Z"),
+      eventStart
+    );
+    assert.equal(endEqualEvent?.field, "registrationEndDate");
+
+    const endAfterEvent = validateRegistrationWindowAgainstEvent(
+      null,
+      new Date("2027-05-16T09:00:00.000Z"),
+      eventStart
+    );
+    assert.equal(endAfterEvent?.field, "registrationEndDate");
+
+    const startAfterEvent = validateRegistrationWindowAgainstEvent(
+      new Date("2027-05-15T10:00:00.000Z"),
+      null,
+      eventStart
+    );
+    assert.equal(startAfterEvent?.field, "registrationStartDate");
+
+    const endBeforeStart = validateRegistrationWindowAgainstEvent(
+      new Date("2027-05-10T10:00:00.000Z"),
+      new Date("2027-05-09T10:00:00.000Z"),
+      eventStart
+    );
+    assert.equal(endBeforeStart?.field, "registrationEndDate");
   });
 });
 

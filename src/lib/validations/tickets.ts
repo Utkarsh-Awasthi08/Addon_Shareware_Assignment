@@ -111,3 +111,48 @@ export const ticketsConfigPayloadSchema = z
 export type ValidatedTicketsConfigPayload = z.infer<
   typeof ticketsConfigPayloadSchema
 >;
+
+export interface RegistrationWindowValidationError {
+  field: "registrationStartDate" | "registrationEndDate";
+  message: string;
+}
+
+/**
+ * Ensures `registrationStartDate < registrationEndDate < eventStartTime`.
+ */
+export function validateRegistrationWindowAgainstEvent(
+  registrationStartDate: Date | null,
+  registrationEndDate: Date | null,
+  eventStartTime: Date
+): RegistrationWindowValidationError | null {
+  const eventMs = eventStartTime.getTime();
+
+  if (
+    registrationStartDate &&
+    registrationEndDate &&
+    registrationEndDate.getTime() <= registrationStartDate.getTime()
+  ) {
+    return {
+      field: "registrationEndDate",
+      message: "Registration end date must be after the start date.",
+    };
+  }
+
+  if (registrationStartDate && registrationStartDate.getTime() >= eventMs) {
+    return {
+      field: "registrationStartDate",
+      message:
+        "Registration start date must be before the event start date and time.",
+    };
+  }
+
+  if (registrationEndDate && registrationEndDate.getTime() >= eventMs) {
+    return {
+      field: "registrationEndDate",
+      message:
+        "Registration end date must be before the event start date and time.",
+    };
+  }
+
+  return null;
+}

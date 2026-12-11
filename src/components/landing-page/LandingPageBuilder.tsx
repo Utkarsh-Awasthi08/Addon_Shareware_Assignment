@@ -40,6 +40,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -337,22 +338,24 @@ export function LandingPageBuilder({
                   Add Section
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-64">
-                  <DropdownMenuLabel>Choose a section type</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {SECTION_TYPES.map((type) => (
-                    <DropdownMenuItem
-                      key={type}
-                      onClick={() => addSection(type)}
-                      className="flex flex-col items-start gap-0.5 py-2"
-                    >
-                      <span className="text-xs font-semibold">
-                        {SECTION_TYPE_META[type].label}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground">
-                        {SECTION_TYPE_META[type].description}
-                      </span>
-                    </DropdownMenuItem>
-                  ))}
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>Choose a section type</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {SECTION_TYPES.map((type) => (
+                      <DropdownMenuItem
+                        key={type}
+                        onClick={() => addSection(type)}
+                        className="flex flex-col items-start gap-0.5 py-2"
+                      >
+                        <span className="text-xs font-semibold">
+                          {SECTION_TYPE_META[type].label}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {SECTION_TYPE_META[type].description}
+                        </span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
             </CardHeader>

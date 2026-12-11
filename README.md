@@ -4,7 +4,7 @@ A full-stack, multi-tenant Event Management & Registration Platform (inspired by
 
 > **Submission Links**
 > - **Live Deployment URL:** [https://addon-shareware-assignment.vercel.app/](https://addon-shareware-assignment.vercel.app/)
-> - **Demo Walkthrough Video (3–5 min):** `<DEMO_VIDEO_URL>` *(replace before final submission)*
+> - **Demo Walkthrough Video (3–5 min):** [https://www.loom.com/share/2ec0f8f0b9ea4e7187695faeab72f04f](https://www.loom.com/share/2ec0f8f0b9ea4e7187695faeab72f04f)
 
 ---
 
